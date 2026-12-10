@@ -1,0 +1,1 @@
+globalThis.__RSC_MANIFEST=(globalThis.__RSC_MANIFEST||{});globalThis.__RSC_MANIFEST["/opengraph-image/route"]={"moduleLoading":{"prefix":"/_next/"},"ssrModuleMapping":{},"edgeSSRModuleMapping":{},"clientModules":{},"entryCSSFiles":{"C:\\Users\\Sphoorthi\\Downloads\\RecoverIQ_updated\\RecoverIQ\\app\\opengraph-image\\route":[]},"rscModuleMapping":{},"edgeRscModuleMapping":{}};

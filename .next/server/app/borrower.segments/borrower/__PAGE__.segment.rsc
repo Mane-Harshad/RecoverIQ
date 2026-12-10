@@ -1,0 +1,47 @@
+1:"$Sreact.fragment"
+2:"static/chunks/1898-8fd175fb68bffda2.js"
+3:"static/chunks/app/layout-8de70333d0d7df5c.js"
+4:I[1898,["1898","$2","7177","$3"],"AppProviders"]
+5:I[7121,[],""]
+6:I[4581,[],""]
+d:I[1304,[],"ClientPageRoot"]
+e:"static/chunks/9808-45199c0baaf419a9.js"
+f:"static/chunks/9455-64fc93e25334b542.js"
+10:"static/chunks/2975-63d70c55cd8acb80.js"
+11:"static/chunks/app/borrower/page-38b1823ab859853f.js"
+12:I[734,["9808","$e","9455","$f","1898","$2","2975","$10","789","$11"],"default"]
+15:I[484,[],"OutletBoundary"]
+16:"$Sreact.suspense"
+19:"ViewportBoundary"
+1a:I[484,[],"$19"]
+1b:"MetadataBoundary"
+1c:I[484,[],"$1b"]
+:HL["/_next/static/css/4b9081665539f8d8.css","style"]
+:HL["/_next/static/css/157a126848ad48ec.css","style"]
+:HL["https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap","style"]
+8:X
+b:X
+b:C
+c:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","$Ld",null,{"Component":"$12","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@13","$@14"]}}],null,["$","$L15",null,{"children":["$","$16",null,{"name":"Next.MetadataOutlet","children":"$@17"}]}]]}],"p":"$@18","v":null,"s":"$8"}}]]
+9:[["children",{"s":"borrower","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@a","v":"$b","s":"$8"},"c":"$Qc"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/css/4b9081665539f8d8.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/_next/static/css/157a126848ad48ec.css","precedence":"next"}]],["$","html",null,{"lang":"en","suppressHydrationWarning":true,"children":[["$","head",null,{"children":[["$","link",null,{"rel":"preconnect","href":"https://fonts.googleapis.com"}],["$","link",null,{"rel":"preconnect","href":"https://fonts.gstatic.com","crossOrigin":"anonymous"}],["$","link",null,{"href":"https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap","rel":"stylesheet"}],["$","script",null,{"dangerouslySetInnerHTML":{"__html":"(function(){try{var t=localStorage.getItem('rq-theme');if(t!=='light'&&t!=='dark'&&t!=='system'){t='light';}if(t==='system'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;var l=localStorage.getItem('rq-lang');if(l==='hi'||l==='en'){document.documentElement.lang=l;}}catch(e){}})();"}}]]}],["$","body",null,{"children":["$","$L4",null,{"children":["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]]}]]}],"p":"$@7","v":null,"s":"$8"},"c":"$Q9"},"h":{"r":["$","$1","h",{"children":[null,["$","$L1a",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#0B1B3A","media":"(prefers-color-scheme: light)"}],["$","meta","3",{"name":"theme-color","content":"#070F22","media":"(prefers-color-scheme: dark)"}]]}],["$","$L1c",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$16",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"RecoverIQ — One case. One trail. Full visibility."}],["$","meta","1",{"name":"description","content":"AI-assisted debt collections for banks and NBFCs. One shared case record, RBI classification by rule, confirmed payments and an audit trail that holds."}],["$","meta","2",{"name":"application-name","content":"RecoverIQ"}],["$","meta","3",{"property":"og:title","content":"RecoverIQ — One case. One trail. Full visibility."}],["$","meta","4",{"property":"og:description","content":"AI-assisted debt collections for banks and NBFCs. One shared case record, RBI classification by rule, confirmed payments and an audit trail that holds."}],["$","meta","5",{"property":"og:image","content":"https://recoveriq.in/opengraph-image?34bcd580b882933e"}],["$","meta","6",{"property":"og:image:type","content":"image/png"}],["$","meta","7",{"property":"og:image:width","content":"1200"}],["$","meta","8",{"property":"og:image:height","content":"630"}],["$","meta","9",{"property":"og:image:alt","content":"RecoverIQ — one case, one trail, full visibility. Debt collections for banks and NBFCs."}],["$","meta","10",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","11",{"name":"twitter:title","content":"RecoverIQ — One case. One trail. Full visibility."}],"$L1d","$L1e","$L1f","$L20","$L21","$L22","$L23","$L24"]}]}],null]}],null]}],"p":"$@25","v":null,"s":"$8"}},"a":"$@26","u":"$@27","b":"VyqsEtk9F1rwP8X4Eka1A"}
+28:I[6869,[],"IconMark"]
+13:{}
+14:"$c:0:1:d:r:props:children:0:props:serverProvidedParams:params"
+17:null
+1d:["$","meta","12",{"name":"twitter:description","content":"AI-assisted debt collections for banks and NBFCs. One shared case record, RBI classification by rule, confirmed payments and an audit trail that holds."}]
+1e:["$","meta","13",{"name":"twitter:image","content":"https://recoveriq.in/opengraph-image?34bcd580b882933e"}]
+1f:["$","meta","14",{"name":"twitter:image:alt","content":"RecoverIQ — one case, one trail, full visibility. Debt collections for banks and NBFCs."}]
+20:["$","meta","15",{"name":"twitter:image:type","content":"image/png"}]
+21:["$","meta","16",{"name":"twitter:image:width","content":"1200"}]
+22:["$","meta","17",{"name":"twitter:image:height","content":"630"}]
+23:["$","link","18",{"rel":"icon","href":"/icon.png?c35a65b8bae55d03","type":"image/png","sizes":"256x256"}]
+24:["$","$L28","19",{}]
+8:300
+27:true
+8:C
+26:0
+a:"$undefined"
+7:"$undefined"
+25:"$undefined"
+18:"$undefined"

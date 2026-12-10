@@ -1,0 +1,52 @@
+1:"$Sreact.fragment"
+2:"static/chunks/1898-8fd175fb68bffda2.js"
+3:"static/chunks/app/layout-8de70333d0d7df5c.js"
+4:I[1898,["1898","$2","7177","$3"],"AppProviders"]
+5:I[7121,[],""]
+6:I[4581,[],""]
+a:"static/chunks/9808-45199c0baaf419a9.js"
+b:"static/chunks/9646-bcfdb96436db96fd.js"
+c:"static/chunks/app/(app)/layout-edabbac85e5a1496.js"
+d:I[4009,["9808","$a","9646","$b","1898","$2","4944","$c"],"AppShell"]
+13:I[1304,[],"ClientPageRoot"]
+14:"static/chunks/2975-63d70c55cd8acb80.js"
+15:"static/chunks/5858-15e0fe5edcad6676.js"
+16:"static/chunks/app/(app)/allocation/page-00f8949b3123371f.js"
+17:I[1763,["9808","$a","1898","$2","2975","$14","5858","$15","9934","$16"],"default"]
+1a:I[484,[],"OutletBoundary"]
+1b:"$Sreact.suspense"
+1e:"ViewportBoundary"
+1f:I[484,[],"$1e"]
+20:"MetadataBoundary"
+21:I[484,[],"$20"]
+:HL["/_next/static/css/4b9081665539f8d8.css","style"]
+:HL["/_next/static/css/157a126848ad48ec.css","style"]
+:HL["https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap","style"]
+8:X
+11:X
+11:C
+12:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","$L13",null,{"Component":"$17","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@18","$@19"]}}],null,["$","$L1a",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@1c"}]}]]}],"p":"$@1d","v":null,"s":"$8"}}]]
+f:[["children",{"s":"allocation","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@10","v":"$11","s":"$8"},"c":"$Q12"}]]
+9:[["children",{"s":"(app)","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$Ld",null,{"children":["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:children:1:props:children:props:children:props:notFound:0:1:props:style","children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":"$0:t:t:d:r:props:children:1:props:children:1:props:children:props:children:props:notFound:0:1:props:children:props:children:1:props:style","children":404}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:children:1:props:children:props:children:props:notFound:0:1:props:children:props:children:2:props:style","children":["$","h2",null,{"style":"$0:t:t:d:r:props:children:1:props:children:1:props:children:props:children:props:notFound:0:1:props:children:props:children:2:props:children:props:style","children":"This page could not be found."}]}]]}]}]],[]]}]}]]}],"p":"$@e","v":null,"s":"$8"},"c":"$Qf"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/css/4b9081665539f8d8.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/_next/static/css/157a126848ad48ec.css","precedence":"next"}]],["$","html",null,{"lang":"en","suppressHydrationWarning":true,"children":[["$","head",null,{"children":[["$","link",null,{"rel":"preconnect","href":"https://fonts.googleapis.com"}],["$","link",null,{"rel":"preconnect","href":"https://fonts.gstatic.com","crossOrigin":"anonymous"}],["$","link",null,{"href":"https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap","rel":"stylesheet"}],["$","script",null,{"dangerouslySetInnerHTML":{"__html":"(function(){try{var t=localStorage.getItem('rq-theme');if(t!=='light'&&t!=='dark'&&t!=='system'){t='light';}if(t==='system'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;var l=localStorage.getItem('rq-lang');if(l==='hi'||l==='en'){document.documentElement.lang=l;}}catch(e){}})();"}}]]}],["$","body",null,{"children":["$","$L4",null,{"children":["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]]}]]}],"p":"$@7","v":null,"s":"$8"},"c":"$Q9"},"h":{"r":["$","$1","h",{"children":[null,["$","$L1f",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#0B1B3A","media":"(prefers-color-scheme: light)"}],["$","meta","3",{"name":"theme-color","content":"#070F22","media":"(prefers-color-scheme: dark)"}]]}],["$","$L21",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"RecoverIQ — One case. One trail. Full visibility."}],["$","meta","1",{"name":"description","content":"AI-assisted debt collections for banks and NBFCs. One shared case record, RBI classification by rule, confirmed payments and an audit trail that holds."}],["$","meta","2",{"name":"application-name","content":"RecoverIQ"}],["$","meta","3",{"property":"og:title","content":"RecoverIQ — One case. One trail. Full visibility."}],["$","meta","4",{"property":"og:description","content":"AI-assisted debt collections for banks and NBFCs. One shared case record, RBI classification by rule, confirmed payments and an audit trail that holds."}],["$","meta","5",{"property":"og:image","content":"https://recoveriq.in/opengraph-image?34bcd580b882933e"}],["$","meta","6",{"property":"og:image:type","content":"image/png"}],["$","meta","7",{"property":"og:image:width","content":"1200"}],["$","meta","8",{"property":"og:image:height","content":"630"}],["$","meta","9",{"property":"og:image:alt","content":"RecoverIQ — one case, one trail, full visibility. Debt collections for banks and NBFCs."}],["$","meta","10",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","11",{"name":"twitter:title","content":"RecoverIQ — One case. One trail. Full visibility."}],"$L22","$L23","$L24","$L25","$L26","$L27","$L28","$L29"]}]}],null]}],null]}],"p":"$@2a","v":null,"s":"$8"}},"a":"$@2b","u":"$@2c","b":"VyqsEtk9F1rwP8X4Eka1A"}
+2d:I[6869,[],"IconMark"]
+18:{}
+19:"$12:0:1:d:r:props:children:0:props:serverProvidedParams:params"
+1c:null
+22:["$","meta","12",{"name":"twitter:description","content":"AI-assisted debt collections for banks and NBFCs. One shared case record, RBI classification by rule, confirmed payments and an audit trail that holds."}]
+23:["$","meta","13",{"name":"twitter:image","content":"https://recoveriq.in/opengraph-image?34bcd580b882933e"}]
+24:["$","meta","14",{"name":"twitter:image:alt","content":"RecoverIQ — one case, one trail, full visibility. Debt collections for banks and NBFCs."}]
+25:["$","meta","15",{"name":"twitter:image:type","content":"image/png"}]
+26:["$","meta","16",{"name":"twitter:image:width","content":"1200"}]
+27:["$","meta","17",{"name":"twitter:image:height","content":"630"}]
+28:["$","link","18",{"rel":"icon","href":"/icon.png?c35a65b8bae55d03","type":"image/png","sizes":"256x256"}]
+29:["$","$L2d","19",{}]
+8:300
+2c:true
+8:C
+2b:0
+10:"$undefined"
+e:"$undefined"
+7:"$undefined"
+2a:"$undefined"
+1d:"$undefined"

@@ -1,0 +1,23 @@
+User-Agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /cases
+Disallow: /irac
+Disallow: /allocation
+Disallow: /agent
+Disallow: /visits
+Disallow: /communications
+Disallow: /payments
+Disallow: /promises
+Disallow: /leaderboard
+Disallow: /compliance
+Disallow: /audit
+Disallow: /models
+Disallow: /config
+Disallow: /simulation
+Disallow: /intake
+Disallow: /borrower
+Disallow: /login
+
+Host: https://recoveriq.in
+Sitemap: https://recoveriq.in/sitemap.xml
