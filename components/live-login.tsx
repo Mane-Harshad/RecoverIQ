@@ -1,0 +1,15 @@
+'use client';
+import {useState} from 'react';
+import Link from 'next/link';
+import {useRouter} from 'next/navigation';
+import {ArrowLeft,Eye,EyeOff,LogIn} from 'lucide-react';
+import {LanguageSwitch,ThemeToggle} from '@/components/landing/controls';
+import {HeroScene} from '@/components/landing/figures';
+import {LogoMark} from '@/components/landing/logo';
+import {useApp} from '@/components/providers';
+import {liveLogin} from '@/lib/live-api';
+export function LiveLogin(){
+ const {t,setRole}=useApp();const router=useRouter();const [username,setUsername]=useState('');const [password,setPassword]=useState('');const [show,setShow]=useState(false);const [busy,setBusy]=useState(false);const [error,setError]=useState('');
+ async function submit(e:React.FormEvent){e.preventDefault();if(busy)return;setBusy(true);setError('');try{const result=await liveLogin(username,password);setPassword('');setRole(result.role==='executive'?'exec':result.role);router.replace(result.role==='agent'?'/agent':'/dashboard');}catch(e){setError(e instanceof Error?e.message:'Unable to sign in');}finally{setBusy(false);}}
+ return <div className="rq-auth"><aside className="rq-auth-art"><Link href="/" style={{color:'#fff',textDecoration:'none',fontWeight:800,fontSize:22,display:'inline-flex',alignItems:'center',gap:10}}><LogoMark size={40} plate/><span>Recover<span style={{color:'#5eead4'}}>IQ</span></span></Link><div><h2>{t('auth.art.loginTitle')}</h2><p>{t('auth.art.loginDesc')}</p><HeroScene/></div><small style={{opacity:.78}}>{t('auth.art.loginFoot')}</small></aside><main className="rq-auth-main"><div className="rq-auth-topbar"><Link href="/" className="rq-btn rq-btn-ghost rq-btn-sm"><ArrowLeft size={14}/> {t('auth.backHome')}</Link><div style={{display:'flex',gap:8}}><LanguageSwitch/><ThemeToggle/></div></div><div className="rq-auth-box"><h1>{t('auth.signin.title')}</h1><p className="sub">Sign in with your institution's staff account.</p>{error&&<div className="rq-error" role="alert">{error}</div>}<form onSubmit={submit}><div className="rq-field"><label htmlFor="username">Staff username</label><input id="username" className="rq-input" autoComplete="username" required value={username} onChange={e=>setUsername(e.target.value)} placeholder="demo.l2"/></div><div className="rq-field" style={{position:'relative'}}><label htmlFor="pw">{t('auth.password')}</label><input id="pw" className="rq-input" autoComplete="current-password" required type={show?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" aria-label="Toggle password visibility" onClick={()=>setShow(!show)} style={{position:'absolute',right:12,bottom:12,border:0,background:'none',cursor:'pointer',color:'var(--text-3)'}}>{show?<EyeOff size={16}/>:<Eye size={16}/>}</button></div><button disabled={busy} className="rq-btn rq-btn-primary" style={{width:'100%'}} type="submit"><LogIn size={16}/>{busy?'Signing in…':t('auth.signin.btn')}</button></form><p className="rq-auth-link">Your role and access scope are assigned by your institution. Borrower access and account provisioning are not connected yet.</p></div></main></div>;
+}

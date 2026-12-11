@@ -1,5 +1,5 @@
 import json, csv, io
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field, ConfigDict
 from sqlalchemy import select
@@ -8,7 +8,10 @@ from app.db.session import get_db
 from app.db.models import Staff, IntakeBatch, IracSnapshot, CaseEvent
 from app.services.auth import authenticate,current_staff,current_session
 from app.services.audit import append_event, verify,event_view,lock_portfolio
-from app.services.cases import intake,scoped_cases,get_case,case_view,snapshot_view,assign,latest_day_end,create_snapshot
+from app.services.cases import intake,scoped_cases,get_case,case_view,snapshot_view,assign,latest_day_end,create_snapshot,case_story
+
+from app.services.csv_intake import read_csv_body
+from starlette.concurrency import run_in_threadpool
 
 router=APIRouter()
 
@@ -41,6 +44,12 @@ def logout(pair=Depends(current_session),db:Session=Depends(get_db)):
 def upload(body:Bulk,staff:Staff=Depends(current_staff),db:Session=Depends(get_db)):
     return intake(db,staff,body.rows)
 
+@router.post('/intake/upload/csv')
+async def upload_csv(request:Request,staff:Staff=Depends(current_staff),db:Session=Depends(get_db)):
+    if staff.role!='l2':raise HTTPException(403,'Only Level-2 managers may intake accounts')
+    rows,errors=await read_csv_body(request)
+    return await run_in_threadpool(intake,db,staff,rows,parse_errors=errors)
+
 @router.get('/intake/{batch_id}/rejections',response_class=PlainTextResponse)
 def rejections(batch_id:str,staff:Staff=Depends(current_staff),db:Session=Depends(get_db)):
     batch=db.get(IntakeBatch,batch_id)
@@ -60,6 +69,18 @@ def cases(limit:int=Query(50,ge=1,le=200),offset:int=Query(0,ge=0),staff:Staff=D
 @router.get('/cases/{case_id}')
 def case(case_id:str,staff:Staff=Depends(current_staff),db:Session=Depends(get_db)):
     return case_view(db,staff,get_case(db,staff,case_id))
+
+@router.get('/cases/{case_id}/story')
+def story(case_id:str,staff:Staff=Depends(current_staff),db:Session=Depends(get_db)):
+    return case_story(db,staff,get_case(db,staff,case_id))
+
+@router.get('/cases/{case_id}/replay')
+def replay(case_id:str,limit:int=Query(100,ge=1,le=200),after_sequence:int=Query(0,ge=0),staff:Staff=Depends(current_staff),db:Session=Depends(get_db)):
+    if staff.role not in ('l2','executive'):raise HTTPException(403,'Replay requires L2 or executive permission')
+    get_case(db,staff,case_id)
+    q=select(CaseEvent).where(CaseEvent.portfolio_id==staff.portfolio_id,CaseEvent.case_id==case_id,CaseEvent.sequence>after_sequence).order_by(CaseEvent.sequence).limit(limit+1)
+    events=list(db.scalars(q));items=[event_view(e) for e in events[:limit]]
+    return {'case_id':case_id,'items':items,'next_after_sequence':items[-1]['sequence'] if len(events)>limit else None}
 
 @router.get('/cases/{case_id}/irac-history')
 def history(case_id:str,staff:Staff=Depends(current_staff),db:Session=Depends(get_db)):
@@ -91,8 +112,5 @@ def chain(staff:Staff=Depends(current_staff),db:Session=Depends(get_db)):
 @router.post('/jobs/day-end/run')
 def day_end(staff:Staff=Depends(current_staff),db:Session=Depends(get_db)):
     if staff.role!='executive':raise HTTPException(403,'Executive permission required')
-    lock_portfolio(db,staff.portfolio_id);as_of=latest_day_end();count=0
-    for c,a,s in db.execute(scoped_cases(staff)).all():
-        create_snapshot(db,staff,c,a,as_of);count+=1
-    append_event(db,staff,'irac.day_end_run',{'cases_checked':count,'as_of_date':as_of.isoformat()});db.commit()
-    return {'cases_checked':count,'as_of_date':as_of.isoformat()}
+    from app.services.day_end import run_day_end
+    return run_day_end(db,staff)

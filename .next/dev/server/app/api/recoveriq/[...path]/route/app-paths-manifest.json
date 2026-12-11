@@ -1,0 +1,3 @@
+{
+  "/api/recoveriq/[...path]/route": "app/api/recoveriq/[...path]/route.js"
+}

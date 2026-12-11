@@ -32,7 +32,7 @@ def append_event(db, staff, event_type, payload, case_id=None):
     e=CaseEvent(id=uuid4().hex,portfolio_id=staff.portfolio_id,sequence=head.sequence+1,
         case_id=case_id,actor_id=staff.id,event_type=event_type,
         timestamp=datetime.now(timezone.utc).isoformat(),payload_json=canonical(payload),
-        rule_version=RULE_VERSION,prev_hash=head.hash,hash=ZERO)
+        rule_version=payload.get('rule_version',RULE_VERSION) if event_type=='irac.snapshot' else RULE_VERSION,prev_hash=head.hash,hash=ZERO)
     e.hash=digest(e)
     head.sequence=e.sequence;head.hash=e.hash
     db.add(e);db.flush()

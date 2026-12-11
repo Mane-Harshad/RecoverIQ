@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.db.models import Staff,StaffSession
 from app.db.session import get_db
+from app.config import load_local_environment
 from app.services.audit import append_event
 
 hasher=PasswordHasher(time_cost=3,memory_cost=65536,parallelism=2)
@@ -18,6 +19,7 @@ ISSUER='recoveriq-local';AUDIENCE='recoveriq-staff';TTL=3600
 
 
 def secret():
+    load_local_environment()
     value=os.environ.get('RECOVERIQ_JWT_SECRET','')
     if len(value.encode())<32:
         raise HTTPException(503,'Configure a JWT secret of at least 32 bytes')

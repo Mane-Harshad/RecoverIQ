@@ -81,3 +81,21 @@ def test_migration_downgrade_and_upgrade(db):
     assert 'recovery_case' not in inspect(engine).get_table_names()
     command.upgrade(cfg,'head')
     assert 'recovery_case' in inspect(engine).get_table_names()
+
+
+def test_upgrade_preserves_phase_1b_records(tmp_path,monkeypatch):
+    url=f"sqlite:///{tmp_path/'old.db'}";monkeypatch.setenv('DATABASE_URL',url)
+    root=Path(__file__).resolve().parents[1];cfg=Config(str(root/'alembic.ini'));cfg.set_main_option('script_location',str(root/'migrations'))
+    command.upgrade(cfg,'0002');engine=create_engine(url)
+    from app.db.models import Staff,CaseScope,CaseProfile
+    with Session(engine) as s:
+        s.add_all([Portfolio(id='P1',lender_name='Synthetic bank',lender_type='bank'),Borrower(id='B1')]);s.commit()
+        s.add(LoanAccount(id='L1',portfolio_id='P1',borrower_id='B1',account_no='A1',product_type='Personal loan'));s.commit()
+        s.add(RecoveryCase(id='C1',loan_account_id='L1'));s.commit()
+        s.add(Staff(id='S1',username='manager',password_hash='unchanged-hash-for-test',role='l2',portfolio_id='P1',region='West',branch='Mumbai'));s.add(CaseScope(case_id='C1',region='West',branch='Mumbai'));s.commit()
+    command.upgrade(cfg,'head')
+    with Session(engine) as s:
+        assert s.get(Staff,'S1').password_hash=='unchanged-hash-for-test'
+        assert s.get(RecoveryCase,'C1').loan_account_id=='L1' and s.get(CaseScope,'C1').branch=='Mumbai'
+        assert s.get(CaseProfile,'C1') is None
+    engine.dispose()

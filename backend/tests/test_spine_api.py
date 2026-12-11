@@ -18,8 +18,8 @@ PASSWORD='Test-only-strong-password'
 def pw_hash():return hasher.hash(PASSWORD)
 
 @pytest.fixture
-def api(tmp_path,monkeypatch,pw_hash):
-    monkeypatch.setenv('DATABASE_URL',f'sqlite:///{tmp_path / "db.sqlite"}')
+def api(api_database_url,monkeypatch,pw_hash):
+    monkeypatch.setenv('DATABASE_URL',api_database_url)
     monkeypatch.setenv('RECOVERIQ_JWT_SECRET','test-only-secret-not-for-real-deployment-'*2)
     root=Path(__file__).resolve().parents[1];cfg=Config(str(root/'alembic.ini'));cfg.set_main_option('script_location',str(root/'migrations'))
     command.upgrade(cfg,'head');engine=make_engine()
@@ -110,3 +110,83 @@ def test_audit_tail_deletion(api):
 
 def test_day_end_idempotent(api):
     c,_=api;h=login(c,'l2');upload(c,h,[row()]);cid=list_cases(c,h)[0]['id'];ex=login(c,'exec');assert c.post('/jobs/day-end/run',headers=ex).status_code==200;assert c.post('/jobs/day-end/run',headers=ex).status_code==200;assert len(c.get(f'/cases/{cid}/irac-history',headers=h).json()['items'])==1
+
+
+# Phase 1C: CSV and case spine contracts (also exercised by the opt-in PostgreSQL fixture).
+import csv
+import io
+import json
+
+
+def csv_body(rows):
+    stream=io.StringIO(); fields=['account_no','borrower_ref','product_type','instalments','is_secured','guarantee_flag','city','state','pin_code','language']
+    writer=csv.DictWriter(stream,fieldnames=fields);writer.writeheader()
+    for item in rows:
+        data=dict(item);data['instalments']=json.dumps(data['instalments']) if not isinstance(data['instalments'],str) else data['instalments']
+        writer.writerow(data)
+    return stream.getvalue().encode('utf-8-sig')
+
+
+def csv_upload(c,h,rows):
+    response=c.post('/intake/upload/csv',headers={**h,'Content-Type':'text/csv'},content=csv_body(rows));assert response.status_code==200,response.text;return response.json()
+
+
+def profile_row(account='CSV-0001'):
+    return {**row(account), 'city':'Mumbai','state':'Maharashtra','pin_code':'400001','language':'Marathi'}
+
+
+def test_csv_repeat_and_profile_masking(api):
+    c,_=api;h=login(c,'l2');data=profile_row();assert csv_upload(c,h,[data])['created']==1;assert csv_upload(c,h,[data])['repeated']==1
+    case=list_cases(c,h)[0];assert case['profile']=={'city':'Mumbai','state':'Maharashtra','pin_code':'400001','language':'Marathi'}
+    assert list_cases(c,login(c,'l1'))[0]['profile']=={'city':'Mumbai','pin_code':'400001'}
+    assert list_cases(c,login(c,'exec'))[0]['profile']=={'city':'Mumbai'}
+    assert list_cases(c,login(c,'l2p'))==[]
+    assert c.post(f"/cases/{case['id']}/assign",headers=h,json={'agent_id':'agent'}).status_code==200
+    assert list_cases(c,login(c,'agent'))[0]['profile']['language']=='Marathi'
+
+
+def test_csv_rejections_and_partial_success(api):
+    c,_=api;h=login(c,'l2');bad_pin={**profile_row('BAD-PIN'),'pin_code':'012345'};bad_json={**row('BAD-JSON'),'instalments':'PRIVATE-MALFORMED'};bad_amount=row('BAD-AMOUNT');bad_amount['instalments'][0]['principal_due_paise']=-1
+    result=csv_upload(c,h,[profile_row(),bad_pin,bad_json,bad_amount]);assert (result['created'],result['rejected'])==(1,3)
+    report=c.get(f"/intake/{result['id']}/rejections",headers=h);assert report.status_code==200 and 'pin_code' in report.text and 'PRIVATE-MALFORMED' not in report.text
+    parsed=list(csv.DictReader(io.StringIO(report.text)));assert [r['row'] for r in parsed]==['2','3','4']
+    assert c.get(f"/intake/{result['id']}/rejections",headers=login(c,'l2p')).status_code==404
+
+
+def test_csv_role_and_request_limits(api):
+    c,_=api;path='/intake/upload/csv';content=csv_body([profile_row()]);assert c.post(path,content=content,headers={'Content-Type':'text/csv'}).status_code==401
+    assert c.post(path,content=content,headers={**login(c,'exec'),'Content-Type':'text/csv'}).status_code==403
+    h=login(c,'l2');assert c.post(path,content=content,headers=h).status_code==415
+    h['Content-Type']='text/csv';assert c.post(path,content=b'a'*(1024*1024+1),headers=h).status_code==413
+    assert c.post(path,content=csv_body([row()]*201),headers=h).status_code==413
+    assert c.post(path,content=b'account_no,account_no\nA,B',headers=h).status_code==422
+    assert c.post(path,content=b'\xff',headers=h).status_code==422
+    assert c.post(path,content=b'account_no,borrower_ref,product_type,instalments\nA,B,loan,"[',headers=h).status_code==422
+    assert not list_cases(c,h)
+
+
+def test_csv_json_metadata_update_and_preserve(api):
+    c,_=api;h=login(c,'l2');original={**profile_row(),'is_secured':True};csv_upload(c,h,[original]);changed={**profile_row(),'language':'Hindi'}
+    assert csv_upload(c,h,[changed])['updated']==1
+    assert upload(c,h,[row('CSV-0001')])['repeated']==1
+    case=list_cases(c,h)[0];assert case['is_secured'] and case['profile']['language']=='Hindi'
+    assert csv_upload(c,login(c,'l2p'),[changed])['rejected']==1
+    assert c.get('/audit/verify-chain',headers=login(c,'exec')).json()['valid']
+
+
+def test_story_uses_snapshot_and_masked_account(api):
+    c,_=api;h=login(c,'l2');upload(c,h,[row()]);cid=list_cases(c,h)[0]['id'];path=f'/cases/{cid}/story'
+    s=c.get(path,headers=h).json();assert 'ACCOUNT-1234' in s['story'] and '47 days overdue (SMA-1)' in s['story'] and 'INR 1,010.00' in s['story']
+    masked=c.get(path,headers=login(c,'exec')).json()['story'];assert '****1234' in masked and 'ACCOUNT-1234' not in masked
+    assert c.get(path,headers=login(c,'l2p')).status_code==404
+
+
+def test_case_replay_cursor_and_permission(api):
+    c,_=api;h=login(c,'l2');upload(c,h,[row()]);cid=list_cases(c,h)[0]['id'];path=f'/cases/{cid}/replay';c.post(f'/cases/{cid}/assign',headers=h,json={'agent_id':'agent'})
+    first=c.get(path+'?limit=1',headers=h).json();assert len(first['items'])==1 and first['next_after_sequence'] is not None
+    second=c.get(path+f"?after_sequence={first['next_after_sequence']}",headers=h).json();assert len(second['items'])==2 and second['next_after_sequence'] is None
+    assert first['items'][0]['sequence']<second['items'][0]['sequence']
+    assert c.get(path,headers=login(c,'exec')).status_code==200
+    assert c.get(path,headers=login(c,'agent')).status_code==403
+    assert c.get(path,headers=login(c,'l2p')).status_code==404
+    assert c.get(path,headers=login(c,'other')).status_code==404

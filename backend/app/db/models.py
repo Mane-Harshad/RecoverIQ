@@ -71,10 +71,16 @@ class IracSnapshot(Base):
     arrears_paise: Mapped[int] = mapped_column(BigInteger)
     default_flag: Mapped[bool] = mapped_column(Boolean)
     rule_version: Mapped[str] = mapped_column(String(64))
+    npa_since: Mapped[date | None] = mapped_column(Date)
+    doubtful_since: Mapped[date | None] = mapped_column(Date)
+    age_basis: Mapped[str | None] = mapped_column(String(32))
+    provision_estimate_paise: Mapped[int | None] = mapped_column(BigInteger)
+    interest_suspense_estimate_paise: Mapped[int | None] = mapped_column(BigInteger)
+    estimate_status: Mapped[str | None] = mapped_column(String(40))
     __table_args__ = (
         UniqueConstraint("case_id", "as_of_date", "rule_version", name="uq_irac_snapshot"),
         CheckConstraint("overdue_days >= 0 AND arrears_paise >= 0", name="ck_irac_nonnegative"),
-        CheckConstraint("current_class IN ('Standard','SMA-0','SMA-1','SMA-2','Sub-standard')", name="ck_irac_baseline_class"),
+        CheckConstraint("current_class IN ('Standard','SMA-0','SMA-1','SMA-2','Sub-standard','Doubtful D1','Doubtful D2','Doubtful D3','Loss')", name="ck_irac_extended_class"),
     )
 
 
@@ -140,3 +146,92 @@ class CaseEvent(Base):
     prev_hash: Mapped[str] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64))
     __table_args__ = (UniqueConstraint('portfolio_id','sequence',name='uq_event_sequence'),)
+
+
+class CaseProfile(Base):
+    """Case-level routing metadata, not a full borrower contact record."""
+    __tablename__ = 'case_profile'
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), primary_key=True)
+    city: Mapped[str] = mapped_column(String(80))
+    state: Mapped[str] = mapped_column(String(80))
+    pin_code: Mapped[str] = mapped_column(String(6))
+    language: Mapped[str] = mapped_column(String(24))
+
+
+class CaseContact(Base):
+    """Case-scoped encrypted contact details; never stored in audit payloads."""
+    __tablename__ = 'case_contact'
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), primary_key=True)
+    name_cipher: Mapped[str] = mapped_column(String)
+    phone_cipher: Mapped[str] = mapped_column(String)
+    address_cipher: Mapped[str] = mapped_column(String)
+
+
+class ContactPreference(Base):
+    __tablename__ = 'contact_preference'
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), primary_key=True)
+    language: Mapped[str] = mapped_column(String(24))
+    window_start: Mapped[str | None] = mapped_column(String(5))
+    window_end: Mapped[str | None] = mapped_column(String(5))
+    place_cipher: Mapped[str | None] = mapped_column(String)
+    blocked_channels_json: Mapped[str] = mapped_column(String)
+    updated_at: Mapped[str] = mapped_column(String(40))
+
+
+class ConsentRecord(Base):
+    __tablename__ = 'consent_record'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), index=True)
+    purpose: Mapped[str] = mapped_column(String(40))
+    granted: Mapped[bool] = mapped_column(Boolean)
+    recorded_at: Mapped[str] = mapped_column(String(40))
+    expires_at: Mapped[str | None] = mapped_column(String(40))
+    actor_id: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    event_sequence: Mapped[int] = mapped_column(Integer)
+
+
+class IracFinancialInput(Base):
+    """Dated lender-confirmed financial assumptions, not posted accounting entries."""
+    __tablename__ = 'irac_financial_input'
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), primary_key=True)
+    as_of_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    exposure_paise: Mapped[int] = mapped_column(BigInteger)
+    eligible_security_paise: Mapped[int] = mapped_column(BigInteger)
+    secured_rate_bps: Mapped[int] = mapped_column(Integer)
+    unsecured_rate_bps: Mapped[int] = mapped_column(Integer)
+    rate_class: Mapped[str] = mapped_column(String(32))
+    confirmed_npa_since: Mapped[date | None] = mapped_column(Date)
+    loss_finding_ref: Mapped[str | None] = mapped_column(String(100))
+    source_ref: Mapped[str] = mapped_column(String(100))
+    actor_id: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    __table_args__ = (CheckConstraint('exposure_paise >= 0 AND eligible_security_paise >= 0 AND eligible_security_paise <= exposure_paise',name='ck_irac_financial_exposure'),
+        CheckConstraint('secured_rate_bps BETWEEN 0 AND 10000 AND unsecured_rate_bps BETWEEN 0 AND 10000',name='ck_irac_financial_rates'),)
+
+
+class DayEndRun(Base):
+    __tablename__ = 'day_end_run'
+    portfolio_id: Mapped[str] = mapped_column(ForeignKey('portfolio.id'), primary_key=True)
+    as_of_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    cases_checked: Mapped[int] = mapped_column(Integer)
+    actor_id: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    trigger: Mapped[str] = mapped_column(String(16))
+
+
+class RiskSignal(Base):
+    """Synthetic risk inputs for a case; not a live bureau pull."""
+    __tablename__ = 'risk_signal'
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), primary_key=True)
+    inputs_json: Mapped[str] = mapped_column(String)
+    actor_id: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    updated_at: Mapped[str] = mapped_column(String(40))
+
+
+class RiskAssessment(Base):
+    __tablename__ = 'risk_assessment'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), index=True)
+    snapshot_id: Mapped[str] = mapped_column(ForeignKey('irac_snapshot.id'))
+    actor_id: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    created_at: Mapped[str] = mapped_column(String(40))
+    model_version: Mapped[str] = mapped_column(String(64))
+    result_json: Mapped[str] = mapped_column(String)

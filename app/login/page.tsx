@@ -10,10 +10,15 @@ import { authenticate, DEMO, landingFor, startSession, type StaffRole } from "@/
 import { HeroScene } from "@/components/landing/figures";
 import { LogoMark } from "@/components/landing/logo";
 
+import { LIVE_MODE } from "@/lib/live-api";
+import { LiveLogin } from "@/components/live-login";
+
 type Tab = "banker" | "borrower";
 const STAFF_ROLES: StaffRole[] = ["agent", "l2", "l1", "exec"];
 
-export default function LoginPage() {
+export default function LoginPage() { return LIVE_MODE ? <LiveLogin /> : <PrototypeLogin />; }
+
+function PrototypeLogin() {
   const { t, setRole } = useApp();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("banker");

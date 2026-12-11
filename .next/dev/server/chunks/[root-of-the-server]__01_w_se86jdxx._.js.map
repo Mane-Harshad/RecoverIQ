@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 100, "column": 0}, "map": {"version":3,"sources":["file:///C:/Users/harshad/Downloads/RecoverIQ/proxy.ts"],"sourcesContent":["import {NextRequest,NextResponse} from 'next/server';\n// The prototype borrower/admin/registration routes are not real account services yet.\nexport function proxy(request:NextRequest){if(process.env.NEXT_PUBLIC_RECOVERIQ_MODE!=='prototype')return NextResponse.redirect(new URL('/login',request.url));return NextResponse.next();}\nexport const config={matcher:['/borrower/:path*','/admin/:path*','/register/:path*']};\n"],"names":["proxy","request","redirect","URL","url","config","matcher"],"mappings":";;;;;;AAAA;;AAEO,SAASA,MAAMC,OAAmB;IAAE,wCAAwD,OAAO,8IAAY,CAACC,QAAQ,CAAC,IAAIC,IAAI,UAASF,QAAQG,GAAG;;;AAA8B;AACnL,MAAMC,SAAO;IAACC,SAAQ;QAAC;QAAmB;QAAgB;KAAmB;AAAA"}}]
+}

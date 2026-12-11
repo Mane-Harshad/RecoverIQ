@@ -2,9 +2,11 @@ import os
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import Session
+from app.config import load_local_environment
 
 
 def database_url():
+    load_local_environment()
     if os.environ.get('DATABASE_URL'):
         return os.environ['DATABASE_URL']
     return URL.create('postgresql+psycopg', username=os.environ['POSTGRES_USER'],

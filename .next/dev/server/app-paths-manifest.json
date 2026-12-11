@@ -1,0 +1,10 @@
+{
+  "/(app)/agent/page": "app/(app)/agent/page.js",
+  "/(app)/audit/page": "app/(app)/audit/page.js",
+  "/(app)/cases/[id]/page": "app/(app)/cases/[id]/page.js",
+  "/(app)/cases/page": "app/(app)/cases/page.js",
+  "/(app)/dashboard/page": "app/(app)/dashboard/page.js",
+  "/(app)/intake/page": "app/(app)/intake/page.js",
+  "/api/recoveriq/[...path]/route": "app/api/recoveriq/[...path]/route.js",
+  "/login/page": "app/login/page.js"
+}

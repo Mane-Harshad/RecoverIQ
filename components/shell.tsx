@@ -31,6 +31,9 @@ import { LogoMark } from "@/components/landing/logo";
 import { LanguageSwitch, ThemeToggle } from "@/components/landing/controls";
 import { endSession, getSession, getSessionRole, NAV, type Account, type StaffRole } from "@/lib/session";
 
+import { LIVE_MODE, liveMe, liveLogout, ApiError, type LiveStaff } from "@/lib/live-api";
+import { LiveWorkspace, LIVE_ROUTES } from "@/components/live-workspace";
+
 type NavGroup = "workspace" | "field" | "insight" | "admin";
 
 const NAV_META: Record<
@@ -68,8 +71,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [me, setMe] = useState<Account | null>(null);
   const [open, setOpen] = useState(false);
+  const [liveStaff,setLiveStaff]=useState<LiveStaff|null>(null);
+  const [sessionError,setSessionError]=useState("");
 
   useEffect(() => {
+    if (LIVE_MODE) {
+      let cancelled=false;
+      setSessionError("");
+      liveMe().then(staff=>{ if(cancelled)return;const r:StaffRole=staff.role==="executive"?"exec":staff.role;setRole(r);setLiveStaff(staff);setMe({id:staff.id,name:staff.username,email:staff.username,password:"",kind:"banker",roles:[r],status:"active",created:""}); }).catch(e=>{if(cancelled)return;setMe(null);setLiveStaff(null);if(e instanceof ApiError&&e.status===401)router.replace("/login");else setSessionError(e instanceof Error?e.message:"Unable to verify session");});
+      return ()=>{cancelled=true;};
+    }
     const s = getSession();
     if (!s) return router.replace("/login");
     if (s.kind === "borrower") return router.replace("/borrower");
@@ -79,15 +90,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const resolved = pinned && s.roles.includes(pinned) ? pinned : s.roles[0];
     if (resolved !== role) setRole(resolved);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router]);
+  }, [router, pathname]);
 
   useEffect(() => setOpen(false), [pathname]);
 
-  if (!me) return null;
+  if (!me) return LIVE_MODE ? <div className="p-6"><p role="status">{sessionError || "Verifying staff session…"}</p>{sessionError&&<Link href="/login" className="btn btn-secondary mt-3">Return to sign in</Link>}</div> : null;
   const current = (me.roles.includes(role as StaffRole) ? role : me.roles[0]) as StaffRole;
-  const items = NAV.filter((n) => n.roles.includes(current));
+  const items = NAV.filter((n) => n.roles.includes(current) && (!LIVE_MODE || LIVE_ROUTES.includes(n.href)));
   const route = NAV.find((n) => pathname === n.href || pathname.startsWith(n.href + "/"));
-  const allowed = !route || route.roles.includes(current);
+  const allowed = LIVE_MODE ? !!route && LIVE_ROUTES.includes(route.href) && route.roles.includes(current) : !route || route.roles.includes(current);
   const homeHref = current === "agent" ? "/agent" : "/dashboard";
 
   return (
@@ -166,7 +177,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 color: "#cde2ec",
                 borderColor: "rgba(255,255,255,0.12)",
               }}
-              onClick={() => {
+              onClick={async () => {
+                if(LIVE_MODE){try{await liveLogout();setMe(null);setLiveStaff(null);router.replace("/login");}catch(e){if(e instanceof ApiError&&e.status===401){router.replace("/login");return;}setSessionError(e instanceof Error?e.message:"Logout failed");}return;}
                 endSession();
                 router.push("/login");
               }}
@@ -211,15 +223,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="grow" />
           <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-line bg-surface2 px-2.5 py-1 text-[11px] font-semibold text-text2">
             <Activity size={11} className="text-emerald" />
-            {t("top.live")}
+            {LIVE_MODE ? "Backend connected" : t("top.live")}
           </span>
           <LanguageSwitch />
           <ThemeToggle />
         </header>
 
         <main className="rq-content">
+          {sessionError && <div className="card p-3 mb-3" role="alert">{sessionError}</div>}
           {allowed ? (
-            children
+            LIVE_MODE ? (liveStaff ? <LiveWorkspace key={liveStaff.id+pathname} pathname={pathname} staff={liveStaff}/> : null) : children
           ) : (
             <div className="rq-denied">
               <div
@@ -236,9 +249,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <Lock size={28} />
               </div>
-              <h2>{t("shell.deniedTitle", { role: t(`role.${current}`) })}</h2>
+              <h2>{LIVE_MODE && route && !LIVE_ROUTES.includes(route.href) ? "Module not connected yet" : t("shell.deniedTitle", { role: t(`role.${current}`) })}</h2>
               <p>
-                {t("shell.deniedBody", {
+                {LIVE_MODE && route && !LIVE_ROUTES.includes(route.href) ? "This workflow is still being migrated to the backend. No prototype records are shown in connected mode." : t("shell.deniedBody", {
                   roles: route?.roles.map((r) => t(`role.${r}`)).join(", ") ?? "",
                 })}
               </p>

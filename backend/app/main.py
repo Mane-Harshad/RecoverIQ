@@ -3,7 +3,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from app.db.session import make_engine
 
-app = FastAPI(title="RecoverIQ API", version="0.2.0", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="RecoverIQ API", version="0.6.0", docs_url=None, redoc_url=None, openapi_url=None)
 
 
 @app.get("/health")
@@ -21,6 +21,14 @@ def ready():
             connection.execute(text("SELECT 1 FROM recovery_case WHERE 1=0"))
             connection.execute(text("SELECT 1 FROM staff WHERE 1=0"))
             connection.execute(text("SELECT 1 FROM case_event WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM case_profile WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM case_contact WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM contact_preference WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM consent_record WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM irac_financial_input WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM day_end_run WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM risk_signal WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM risk_assessment WHERE 1=0"))
         return {"status": "ready"}
     except Exception:
         # Do not expose connection strings, database errors or credentials.
@@ -32,3 +40,12 @@ def ready():
 
 from app.routes import router
 app.include_router(router)
+
+from app.privacy_routes import router as privacy_router
+app.include_router(privacy_router)
+
+from app.irac_routes import router as irac_router
+app.include_router(irac_router)
+
+from app.risk_routes import router as risk_router
+app.include_router(risk_router)
