@@ -76,3 +76,67 @@ class IracSnapshot(Base):
         CheckConstraint("overdue_days >= 0 AND arrears_paise >= 0", name="ck_irac_nonnegative"),
         CheckConstraint("current_class IN ('Standard','SMA-0','SMA-1','SMA-2','Sub-standard')", name="ck_irac_baseline_class"),
     )
+
+
+class Staff(Base):
+    __tablename__ = 'staff'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    username: Mapped[str] = mapped_column(String(100), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(16))
+    portfolio_id: Mapped[str] = mapped_column(ForeignKey('portfolio.id'), index=True)
+    region: Mapped[str | None] = mapped_column(String(80))
+    branch: Mapped[str | None] = mapped_column(String(80))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    failed_attempts: Mapped[int] = mapped_column(Integer, default=0)
+    locked_until: Mapped[int] = mapped_column(BigInteger, default=0)
+    __table_args__ = (CheckConstraint("role IN ('agent','l2','l1','executive')", name='ck_staff_role'),
+                      CheckConstraint("(role='executive' AND region IS NULL AND branch IS NULL) OR (role='l1' AND region IS NOT NULL AND branch IS NULL) OR (role IN ('l2','agent') AND region IS NOT NULL AND branch IS NOT NULL)", name='ck_staff_scope'))
+
+
+class StaffSession(Base):
+    __tablename__ = 'staff_session'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    staff_id: Mapped[str] = mapped_column(ForeignKey('staff.id'), index=True)
+    expires_at: Mapped[int] = mapped_column(BigInteger)
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class CaseScope(Base):
+    __tablename__ = 'case_scope'
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), primary_key=True)
+    region: Mapped[str] = mapped_column(String(80))
+    branch: Mapped[str] = mapped_column(String(80))
+    assigned_agent_id: Mapped[str | None] = mapped_column(ForeignKey('staff.id'), index=True)
+
+
+class IntakeBatch(Base):
+    __tablename__ = 'intake_batch'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    staff_id: Mapped[str] = mapped_column(ForeignKey('staff.id'), index=True)
+    created_count: Mapped[int] = mapped_column(Integer)
+    repeated_count: Mapped[int] = mapped_column(Integer)
+    rejections_json: Mapped[str] = mapped_column(String)
+
+
+class AuditHead(Base):
+    __tablename__ = 'audit_head'
+    portfolio_id: Mapped[str] = mapped_column(ForeignKey('portfolio.id'), primary_key=True)
+    sequence: Mapped[int] = mapped_column(Integer)
+    hash: Mapped[str] = mapped_column(String(64))
+
+
+class CaseEvent(Base):
+    __tablename__ = 'case_event'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    portfolio_id: Mapped[str] = mapped_column(ForeignKey('portfolio.id'), index=True)
+    sequence: Mapped[int] = mapped_column(Integer)
+    case_id: Mapped[str | None] = mapped_column(ForeignKey('recovery_case.id'), index=True)
+    actor_id: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    event_type: Mapped[str] = mapped_column(String(64))
+    timestamp: Mapped[str] = mapped_column(String(40))
+    payload_json: Mapped[str] = mapped_column(String)
+    rule_version: Mapped[str] = mapped_column(String(64))
+    prev_hash: Mapped[str] = mapped_column(String(64))
+    hash: Mapped[str] = mapped_column(String(64))
+    __table_args__ = (UniqueConstraint('portfolio_id','sequence',name='uq_event_sequence'),)
