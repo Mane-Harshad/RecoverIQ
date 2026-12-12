@@ -1,4 +1,4 @@
-export const LIVE_MODE = process.env.NEXT_PUBLIC_RECOVERIQ_MODE !== 'prototype';
+﻿export const LIVE_MODE = process.env.NEXT_PUBLIC_RECOVERIQ_MODE !== 'prototype';
 
 export type StaffRoleCode = 'agent' | 'l2' | 'l1' | 'executive';
 
@@ -563,4 +563,82 @@ export const submitBorrowerAction = (
       body: JSON.stringify(body),
     },
   );
+
+// --- Milestone 5 & 6: Payments, Promises, Disputes & Hardship ---
+export type PaymentItem = {
+  id: string;
+  case_id: string;
+  account_no: string | null;
+  idempotency_key: string;
+  gateway_payment_id: string | null;
+  amount_paise: number;
+  mode: string;
+  status: string;
+  receipt_no: string | null;
+  settlement_status: string;
+  settled_paise: number | null;
+  created_by: string;
+  created_at: string;
+  confirmed_at: string | null;
+  qr_payload?: string;
+};
+
+export type PromiseItem = {
+  id: string;
+  case_id: string;
+  account_no: string | null;
+  amount_paise: number;
+  due_date: string;
+  channel: string;
+  status: string;
+  escalated_task_id: string | null;
+  actor_id: string;
+  created_at: string;
+  resolved_at: string | null;
+};
+
+export type DisputeItem = {
+  id: string;
+  case_id: string;
+  account_no: string | null;
+  dispute_type: string;
+  description: string;
+  attachment_ref: string | null;
+  owner_role: string;
+  sla_due_date: string;
+  lender_sla_due_date: string | null;
+  status: string;
+  resolution_note: string | null;
+  created_by: string;
+  created_at: string;
+  resolved_at: string | null;
+};
+
+export const fetchPayments = (signal?: AbortSignal) =>
+  liveRequest<{ items: PaymentItem[]; summary: { total_confirmed_paise: number; pending_count: number; mismatch_count: number } }>('/payments', { signal });
+export const initiatePayment = (caseId: string, body: { amount_paise: number; mode: string; idempotency_key?: string }) =>
+  liveRequest<PaymentItem>(`/cases/${encodeURIComponent(caseId)}/payments/initiate`, jsonInit('POST', body));
+export const sandboxConfirmPayment = (body: { payment_id: string; status: 'paid' | 'failed' | 'refunded'; gateway_payment_id?: string; settled_paise?: number }) =>
+  liveRequest<{ id: string; status: string; idempotent_replay: boolean; posted: boolean; case_status: string; current_class?: string; receipt_no?: string }>(
+    '/payments/sandbox-confirm',
+    jsonInit('POST', body),
+  );
+export const refuseDirectMarkPaid = (caseId: string) =>
+  liveRequest(`/cases/${encodeURIComponent(caseId)}/payments/mark-paid-direct`, { method: 'POST' });
+export const reconcileCashPayment = (paymentId: string, receipt_ref: string) =>
+  liveRequest(`/payments/${encodeURIComponent(paymentId)}/cash-reconcile`, jsonInit('POST', { receipt_ref }));
+
+export const fetchPromises = (signal?: AbortSignal) => liveRequest<{ items: PromiseItem[] }>('/promises', { signal });
+export const createPromise = (caseId: string, body: { amount_paise: number; due_date: string; channel: string }) =>
+  liveRequest<PromiseItem>(`/cases/${encodeURIComponent(caseId)}/promises`, jsonInit('POST', body));
+export const evaluatePromisesDayEnd = () =>
+  liveRequest<{ evaluated_as_of: string; marked_broken: number; escalated: number }>('/promises/evaluate-day-end', { method: 'POST' });
+
+export const fetchDisputes = (signal?: AbortSignal) => liveRequest<{ items: DisputeItem[] }>('/disputes', { signal });
+export const createDispute = (caseId: string, body: { dispute_type: string; description: string; attachment_ref?: string }) =>
+  liveRequest<DisputeItem>(`/cases/${encodeURIComponent(caseId)}/disputes`, jsonInit('POST', body));
+export const resolveDispute = (disputeId: string, body: { resolution_note: string; restore_status?: 'Open' | 'Closed' }) =>
+  liveRequest<DisputeItem>(`/disputes/${encodeURIComponent(disputeId)}/resolve`, jsonInit('POST', body));
+export const flagHardship = (caseId: string, reason: string) =>
+  liveRequest<{ case_id: string; hardship_flagged: boolean }>(`/cases/${encodeURIComponent(caseId)}/hardship`, jsonInit('POST', { reason }));
 

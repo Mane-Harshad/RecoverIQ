@@ -23,6 +23,7 @@ import {
 } from '@/components/live-case-panels';
 import { LiveAllocation } from '@/components/live-allocation';
 import { CaseCommunicationsPanel, LiveCommunications } from '@/components/live-communications';
+import { LivePayments, LivePromises } from '@/components/live-payments-promises';
 import {
   ApiError,
   assignCaseAgent,
@@ -996,7 +997,7 @@ function LiveAudit({ staff }: { staff: LiveStaff }) {
   );
 }
 
-export const LIVE_ROUTES = ['/dashboard', '/agent', '/cases', '/intake', '/allocation', '/communications', '/irac', '/audit'];
+export const LIVE_ROUTES = ['/dashboard', '/agent', '/cases', '/intake', '/allocation', '/promises', '/payments', '/communications', '/irac', '/audit'];
 
 export function LiveWorkspace({ pathname, staff }: { pathname: string; staff: LiveStaff }) {
   if (pathname.startsWith('/cases/')) {
@@ -1004,6 +1005,8 @@ export function LiveWorkspace({ pathname, staff }: { pathname: string; staff: Li
   }
   if (pathname === '/intake') return <LiveIntake />;
   if (pathname === '/allocation') return <LiveAllocation staff={staff} />;
+  if (pathname === '/promises') return <LivePromises staff={staff} />;
+  if (pathname === '/payments') return <LivePayments staff={staff} />;
   if (pathname === '/communications') return <LiveCommunications staff={staff} />;
   if (pathname === '/audit') return <LiveAudit staff={staff} />;
   if (pathname === '/irac') {

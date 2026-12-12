@@ -350,3 +350,72 @@ class BorrowerActionRequest(Base):
     status: Mapped[str] = mapped_column(String(24))
     created_at: Mapped[str] = mapped_column(String(40))
 
+
+class PaymentIntent(Base):
+    """Payment intents confirmed only by signed gateway webhook or reconciled cash deposit."""
+    __tablename__ = 'payment_intent'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), index=True)
+    idempotency_key: Mapped[str] = mapped_column(String(64), unique=True)
+    gateway_payment_id: Mapped[str | None] = mapped_column(String(64), unique=True)
+    amount_paise: Mapped[int] = mapped_column(BigInteger)
+    mode: Mapped[str] = mapped_column(String(24))
+    status: Mapped[str] = mapped_column(String(24))
+    receipt_no: Mapped[str | None] = mapped_column(String(64))
+    settlement_status: Mapped[str] = mapped_column(String(24), default='unsettled')
+    settled_paise: Mapped[int | None] = mapped_column(BigInteger)
+    created_by: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    created_at: Mapped[str] = mapped_column(String(40))
+    confirmed_at: Mapped[str | None] = mapped_column(String(40))
+    __table_args__ = (
+        CheckConstraint('amount_paise > 0', name='ck_payment_intent_amount'),
+        CheckConstraint("status IN ('pending','paid','failed','refunded')", name='ck_payment_intent_status'),
+    )
+
+
+class PaymentAllocation(Base):
+    """Per-instalment appropriation record enabling exact refund/failure reversal."""
+    __tablename__ = 'payment_allocation'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    payment_id: Mapped[str] = mapped_column(ForeignKey('payment_intent.id'), index=True)
+    instalment_id: Mapped[str] = mapped_column(ForeignKey('instalment.id'), index=True)
+    principal_applied_paise: Mapped[int] = mapped_column(BigInteger)
+    interest_applied_paise: Mapped[int] = mapped_column(BigInteger)
+
+
+class PromiseToPay(Base):
+    """Borrower promise-to-pay commitment tracked across day-end runs."""
+    __tablename__ = 'promise_to_pay'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), index=True)
+    amount_paise: Mapped[int] = mapped_column(BigInteger)
+    due_date: Mapped[date] = mapped_column(Date)
+    channel: Mapped[str] = mapped_column(String(24))
+    status: Mapped[str] = mapped_column(String(16))
+    escalated_task_id: Mapped[str | None] = mapped_column(String(64))
+    actor_id: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    created_at: Mapped[str] = mapped_column(String(40))
+    resolved_at: Mapped[str | None] = mapped_column(String(40))
+    __table_args__ = (
+        CheckConstraint('amount_paise > 0', name='ck_ptp_amount'),
+        CheckConstraint("status IN ('open','kept','broken')", name='ck_ptp_status'),
+    )
+
+
+class DisputeRecord(Base):
+    """Borrower grievance/dispute with SLA routing and compliance pause."""
+    __tablename__ = 'dispute_record'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), index=True)
+    dispute_type: Mapped[str] = mapped_column(String(32))
+    description: Mapped[str] = mapped_column(String(500))
+    attachment_ref: Mapped[str | None] = mapped_column(String(200))
+    owner_role: Mapped[str] = mapped_column(String(16))
+    sla_due_date: Mapped[date] = mapped_column(Date)
+    lender_sla_due_date: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(16))
+    resolution_note: Mapped[str | None] = mapped_column(String(500))
+    created_by: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    created_at: Mapped[str] = mapped_column(String(40))
+    resolved_at: Mapped[str | None] = mapped_column(String(40))
+
