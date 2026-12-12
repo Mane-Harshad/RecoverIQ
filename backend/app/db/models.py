@@ -1,6 +1,6 @@
 """Initial data spine; schema only. No access to real borrower data yet."""
 from datetime import date
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, Date, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, Date, Float, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -266,4 +266,41 @@ class RiskOverride(Base):
         CheckConstraint('score IS NULL OR score BETWEEN 0 AND 100',name='ck_risk_override_score'),
         CheckConstraint('tier IS NULL OR tier BETWEEN 1 AND 3',name='ck_risk_override_tier'),
         CheckConstraint("(action = 'set' AND (score IS NOT NULL OR tier IS NOT NULL)) OR (action = 'clear' AND score IS NULL AND tier IS NULL)",name='ck_risk_override_action'),
+    )
+
+
+class AgentProfile(Base):
+    """Field agent coverage, capacity cap, availability, and proximity metadata."""
+    __tablename__ = 'agent_profile'
+    staff_id: Mapped[str] = mapped_column(ForeignKey('staff.id'), primary_key=True)
+    pin_codes_json: Mapped[str] = mapped_column(String, default='[]')
+    eligible_classes_json: Mapped[str] = mapped_column(String, default='[]')
+    max_open_cases: Mapped[int] = mapped_column(Integer, default=20)
+    available: Mapped[bool] = mapped_column(Boolean, default=True)
+    base_lat: Mapped[float | None] = mapped_column(Float)
+    base_lon: Mapped[float | None] = mapped_column(Float)
+    resolution_rate_bps: Mapped[int] = mapped_column(Integer, default=5000)
+    updated_at: Mapped[str] = mapped_column(String(40))
+    __table_args__ = (
+        CheckConstraint('max_open_cases BETWEEN 1 AND 500', name='ck_agent_profile_cap'),
+        CheckConstraint('resolution_rate_bps BETWEEN 0 AND 10000', name='ck_agent_profile_rate'),
+    )
+
+
+class CaseAllocation(Base):
+    """Stored channel decision and assignment/reassignment explanation per event."""
+    __tablename__ = 'case_allocation'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), index=True)
+    channel: Mapped[str] = mapped_column(String(32))
+    allocation_mode: Mapped[str] = mapped_column(String(24))
+    agent_id: Mapped[str | None] = mapped_column(ForeignKey('staff.id'), index=True)
+    previous_agent_id: Mapped[str | None] = mapped_column(ForeignKey('staff.id'))
+    reason: Mapped[str] = mapped_column(String(500))
+    distance_km: Mapped[float | None] = mapped_column(Float)
+    actor_id: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    created_at: Mapped[str] = mapped_column(String(40))
+    event_sequence: Mapped[int] = mapped_column(Integer)
+    __table_args__ = (
+        UniqueConstraint('case_id', 'event_sequence', name='uq_case_allocation_sequence'),
     )

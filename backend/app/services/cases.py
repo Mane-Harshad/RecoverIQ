@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, ConfigDict, StringConstraints, ValidationError, model_validator
 from fastapi import HTTPException
 from sqlalchemy import select
-from app.db.models import (Staff, Borrower, LoanAccount, Instalment, RecoveryCase, IracSnapshot, CaseScope, IntakeBatch, CaseEvent, CaseProfile, Portfolio, IracFinancialInput)
+from app.db.models import (Staff, Borrower, LoanAccount, Instalment, RecoveryCase, IracSnapshot, CaseScope, IntakeBatch, CaseEvent, CaseProfile, Portfolio, IracFinancialInput, AgentProfile, CaseAllocation)
 from app.domain.irac import InstalmentBalance
 from app.domain.irac_extended import classify_extended, estimate_provision, NPA_CLASSES, RULE_VERSION
 from app.services.audit import append_event, lock_portfolio, canonical, event_view
@@ -223,6 +223,12 @@ def assign(db,staff,case_id,agent_id):
     old=s.assigned_agent_id
     if old!=agent.id:
         s.assigned_agent_id=agent.id
-        append_event(db,staff,'case.assigned',{'previous_agent_id':old,'agent_id':agent.id},c.id)
+        event=append_event(db,staff,'case.assigned',{'previous_agent_id':old,'agent_id':agent.id},c.id)
+        prof=db.get(AgentProfile,agent.id)
+        cap=prof.max_open_cases if prof else 20
+        open_count=len(list(db.scalars(select(CaseScope.case_id).join(RecoveryCase,RecoveryCase.id==CaseScope.case_id).where(CaseScope.assigned_agent_id==agent.id,RecoveryCase.status.not_in(('Paid','Closed'))))))
+        snap=latest_snapshot(db,c.id)
+        cls_name=snap.current_class if snap else 'Unclassified'
+        db.add(CaseAllocation(id=uuid4().hex,case_id=c.id,channel='field',allocation_mode='manual',agent_id=agent.id,previous_agent_id=old,reason=f'Manual assignment to {agent.username} ({s.branch}, {cls_name}, capacity {open_count} of {cap})',distance_km=None,actor_id=staff.id,created_at=event.timestamp,event_sequence=event.sequence))
     db.commit()
     return {'case_id':c.id,'assigned_agent_id':agent.id}
