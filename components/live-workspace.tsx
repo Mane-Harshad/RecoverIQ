@@ -26,6 +26,14 @@ import { CaseCommunicationsPanel, LiveCommunications } from '@/components/live-c
 import { LivePayments, LivePromises } from '@/components/live-payments-promises';
 import { LiveAgentPwa, LiveVisits } from '@/components/live-visits-agent';
 import {
+  LiveComplianceHub,
+  LiveConfig,
+  LiveDashboardAnalytics,
+  LiveLeaderboard,
+  LiveModels,
+  LiveSimulation,
+} from '@/components/live-governance-views';
+import {
   ApiError,
   assignCaseAgent,
   fetchAllCases,
@@ -136,12 +144,14 @@ function LiveCases({
   subtitle,
   classificationOnly = false,
   prioritizeRisk = false,
+  showAnalytics = false,
 }: {
   staff: LiveStaff;
   title: string;
   subtitle: string;
   classificationOnly?: boolean;
   prioritizeRisk?: boolean;
+  showAnalytics?: boolean;
 }) {
   const load = useCallback(
     async (signal: AbortSignal) => {
@@ -337,6 +347,8 @@ function LiveCases({
               icon={<ShieldAlert size={14} />}
             />
           </div>
+
+          {showAnalytics && <LiveDashboardAnalytics staff={staff} />}
 
           {data.provision && (
             <section className="card p-4 mb-4">
@@ -998,7 +1010,24 @@ function LiveAudit({ staff }: { staff: LiveStaff }) {
   );
 }
 
-export const LIVE_ROUTES = ['/dashboard', '/agent', '/cases', '/intake', '/allocation', '/visits', '/promises', '/payments', '/communications', '/irac', '/audit'];
+export const LIVE_ROUTES = [
+  '/dashboard',
+  '/agent',
+  '/cases',
+  '/intake',
+  '/allocation',
+  '/visits',
+  '/promises',
+  '/payments',
+  '/communications',
+  '/irac',
+  '/compliance',
+  '/leaderboard',
+  '/models',
+  '/config',
+  '/simulation',
+  '/audit',
+];
 
 export function LiveWorkspace({ pathname, staff }: { pathname: string; staff: LiveStaff }) {
   if (pathname.startsWith('/cases/')) {
@@ -1010,6 +1039,11 @@ export function LiveWorkspace({ pathname, staff }: { pathname: string; staff: Li
   if (pathname === '/promises') return <LivePromises staff={staff} />;
   if (pathname === '/payments') return <LivePayments staff={staff} />;
   if (pathname === '/communications') return <LiveCommunications staff={staff} />;
+  if (pathname === '/compliance') return <LiveComplianceHub staff={staff} />;
+  if (pathname === '/leaderboard') return <LiveLeaderboard />;
+  if (pathname === '/models') return <LiveModels staff={staff} />;
+  if (pathname === '/config') return <LiveConfig staff={staff} />;
+  if (pathname === '/simulation') return <LiveSimulation />;
   if (pathname === '/audit') return <LiveAudit staff={staff} />;
   if (pathname === '/irac') {
     return (
@@ -1032,6 +1066,7 @@ export function LiveWorkspace({ pathname, staff }: { pathname: string; staff: Li
       title={pathname === '/dashboard' ? 'Command center' : 'Cases'}
       subtitle="Shared account records ranked by effective risk tier and score, scoped by the backend."
       prioritizeRisk
+      showAnalytics={pathname === '/dashboard'}
     />
   );
 }
