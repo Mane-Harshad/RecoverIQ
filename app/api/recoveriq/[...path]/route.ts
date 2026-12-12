@@ -18,13 +18,13 @@ const isAllowed = (method: string, p: string[]) => {
   if (isBorrowerRoute(method, p)) return true;
   const s = p.join('/');
   if (method === 'GET') {
-    if (['auth/me', 'cases', 'audit', 'audit/verify-chain', 'staff/agents', 'portfolio/provision-estimate', 'risk/queue', 'allocation/overview', 'communications', 'payments', 'payments/reconciliation', 'promises', 'disputes', 'visits'].includes(s)) {
+    if (['auth/me', 'cases', 'audit', 'audit/verify-chain', 'staff/agents', 'portfolio/provision-estimate', 'risk/queue', 'allocation/overview', 'communications', 'payments', 'payments/reconciliation', 'promises', 'disputes', 'visits', 'analytics/dashboard', 'analytics/sentiment', 'leaderboard', 'events/latest-sequence', 'events/stream', 'compliance/overview', 'config/rules', 'models/overview'].includes(s)) {
       return true;
     }
     if (isCaseBase(p)) {
       if (p.length === 2) return true;
       if (p.length === 3) {
-        return ['story', 'timeline', 'irac-history', 'replay', 'contact', 'preferences', 'consents', 'credit', 'risk', 'allocations', 'communications', 'payments', 'visits'].includes(p[2]);
+        return ['story', 'timeline', 'irac-history', 'replay', 'contact', 'preferences', 'consents', 'credit', 'risk', 'allocations', 'communications', 'payments', 'visits', 'legal-pack'].includes(p[2]);
       }
       if (p.length === 4 && p[2] === 'risk') {
         return ['history', 'overrides', 'guidance'].includes(p[3]);
@@ -33,9 +33,11 @@ const isAllowed = (method: string, p: string[]) => {
     return p.length === 3 && p[0] === 'intake' && id.test(p[1]) && p[2] === 'rejections';
   }
   if (method === 'POST') {
-    if (['auth/login', 'auth/logout', 'intake/upload/csv', 'jobs/day-end/run', 'allocation/run', 'allocation/rebalance', 'payments/sandbox-confirm', 'promises/evaluate-day-end', 'visits/check-in', 'visits/sync'].includes(s)) {
+    if (['auth/login', 'auth/logout', 'intake/upload/csv', 'jobs/day-end/run', 'allocation/run', 'allocation/rebalance', 'payments/sandbox-confirm', 'promises/evaluate-day-end', 'visits/check-in', 'visits/sync', 'compliance/bureau-queue/generate', 'compliance/retention', 'compliance/retention/run', 'config/rules/propose', 'models/challenger', 'simulation/time-machine', 'simulation/break-it', 'simulation/scale-test'].includes(s)) {
       return true;
     }
+    if (p.length === 4 && p[0] === 'config' && p[1] === 'rules' && id.test(p[2] ?? '') && ['approve', 'rollback'].includes(p[3])) return true;
+    if (p.length === 3 && p[0] === 'models' && id.test(p[1] ?? '') && p[2] === 'promote') return true;
     if (p.length === 3 && p[0] === 'communications' && id.test(p[1] ?? '') && p[2] === 'track') return true;
     if (p.length === 3 && p[0] === 'payments' && id.test(p[1] ?? '') && p[2] === 'cash-reconcile') return true;
     if (p.length === 3 && p[0] === 'disputes' && id.test(p[1] ?? '') && p[2] === 'resolve') return true;
@@ -65,10 +67,12 @@ const bodyPolicy = (method: string, p: string[]): { type: string; max: number } 
   if (method === 'GET') return null;
   if (method === 'POST') {
     if (
-      ['auth/logout', 'jobs/day-end/run', 'allocation/rebalance', 'promises/evaluate-day-end'].includes(s) ||
+      ['auth/logout', 'jobs/day-end/run', 'allocation/rebalance', 'promises/evaluate-day-end', 'compliance/bureau-queue/generate', 'compliance/retention/run', 'simulation/break-it'].includes(s) ||
       (p.length === 4 && p[2] === 'risk' && p[3] === 'assess') ||
       (p.length === 4 && p[0] === 'borrower' && p[1] === 'session' && p[3] === 'request-otp') ||
-      (p.length === 4 && p[2] === 'payments' && p[3] === 'mark-paid-direct')
+      (p.length === 4 && p[2] === 'payments' && p[3] === 'mark-paid-direct') ||
+      (p.length === 4 && p[0] === 'config' && p[1] === 'rules' && ['approve', 'rollback'].includes(p[3])) ||
+      (p.length === 3 && p[0] === 'models' && p[2] === 'promote')
     ) {
       return null;
     }

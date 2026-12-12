@@ -695,3 +695,112 @@ export const createNote = (caseId: string, body: Record<string, unknown>) =>
 export const editNoteVersion = (noteId: string, body: { edited_text: string; edit_reason: string }) =>
   liveRequest<NoteItem>(`/notes/${encodeURIComponent(noteId)}/edit`, jsonInit('POST', body));
 
+// --- Milestones 8-10: Analytics, Sentiment, Leaderboard, Governance & Simulation ---
+export type DashboardAnalytics = {
+  total_cases: number;
+  total_arrears_paise: number;
+  collected_paise: number;
+  collection_rate_pct: number;
+  operational_cost_paise: number;
+  cost_per_rupee_recovered: number | null;
+  ageing_by_class: Record<string, { count: number; arrears_paise: number }>;
+  slippage_forecast_30d: { at_risk_cases: number; projected_npa_arrears_paise: number; estimated_provision_impact_paise: number };
+  prevented_slippage: { cured_cases: number; provision_avoided_paise: number };
+  verified_visits: number;
+  total_visits: number;
+  daily_audit_root: string | null;
+  audit_sequence: number;
+};
+
+export type SentimentRegion = {
+  city: string;
+  state: string;
+  note_count: number;
+  positive: number;
+  neutral: number;
+  negative: number;
+  label: string;
+  caution_banner: boolean;
+  min_notes_required: number;
+};
+
+export type LeaderboardRow = {
+  agent_id: string;
+  username: string;
+  branch: string | null;
+  verified_visits: number;
+  total_visits: number;
+  kept_promises: number;
+  total_promises: number;
+  confirmed_payments: number;
+  confirmed_amount_paise: number;
+  complaints: number;
+  conduct_score: number;
+};
+
+export const fetchDashboardAnalytics = (signal?: AbortSignal) =>
+  liveRequest<DashboardAnalytics>('/analytics/dashboard', { signal });
+export const fetchRegionalSentiment = (minNotes = 3, signal?: AbortSignal) =>
+  liveRequest<{ min_notes: number; items: SentimentRegion[] }>(`/analytics/sentiment?min_notes=${minNotes}`, { signal });
+export const fetchLeaderboard = (signal?: AbortSignal) =>
+  liveRequest<{ items: LeaderboardRow[]; basis: string }>('/leaderboard', { signal });
+export const fetchLatestSequence = (signal?: AbortSignal) =>
+  liveRequest<{ sequence: number; hash: string | null; timestamp: string }>('/events/latest-sequence', { signal });
+
+export const fetchComplianceOverview = (signal?: AbortSignal) =>
+  liveRequest<{
+    conduct_metrics: {
+      blocked_off_hours_attempts: number;
+      total_blocked_attempts: number;
+      complaint_rate_pct: number;
+      unverified_visits: number;
+      recording_intimation_rate_pct: number;
+    };
+    audit_root: { sequence: number; hash: string | null };
+    bureau_queue: Array<{ id: string; case_id: string; cutoff_date: string; current_class: string; arrears_paise: number; has_open_bureau_dispute: boolean; status: string }>;
+    retention_policies: Array<{ id: string; data_type: string; retention_days: number; last_run_at: string | null; purged_count: number }>;
+  }>('/compliance/overview', { signal });
+export const fetchLegalPack = (caseId: string) =>
+  liveRequest<Record<string, unknown>>(`/cases/${encodeURIComponent(caseId)}/legal-pack`);
+export const generateBureauQueue = () =>
+  liveRequest<{ cutoff_date: string; created: number }>('/compliance/bureau-queue/generate', { method: 'POST' });
+export const setRetentionPolicy = (body: { data_type: string; retention_days: number }) =>
+  liveRequest('/compliance/retention', jsonInit('POST', body));
+export const runRetentionCheck = () =>
+  liveRequest<{ policies_checked: number; executed_at: string }>('/compliance/retention/run', { method: 'POST' });
+
+export const fetchRuleConfigs = (signal?: AbortSignal) =>
+  liveRequest<{
+    active_config: Record<string, number>;
+    active_version: number;
+    versions: Array<{ id: string; version: number; status: string; config: Record<string, number>; impact_summary: string; proposed_by: string; approved_by: string | null; created_at: string }>;
+  }>('/config/rules', { signal });
+export const proposeRuleConfig = (body: Record<string, unknown>) =>
+  liveRequest('/config/rules/propose', jsonInit('POST', body));
+export const approveRuleConfig = (ruleId: string) =>
+  liveRequest(`/config/rules/${encodeURIComponent(ruleId)}/approve`, { method: 'POST' });
+export const rollbackRuleConfig = (ruleId: string) =>
+  liveRequest(`/config/rules/${encodeURIComponent(ruleId)}/rollback`, { method: 'POST' });
+
+export const fetchModelsOverview = (signal?: AbortSignal) =>
+  liveRequest<{
+    champion: { id: string; name: string; weights: Record<string, number>; lift_top30_pct: number; drift_status: string };
+    models: Array<{ id: string; name: string; role: string; weights: Record<string, number>; lift_top30_pct: number; drift_status: string; status: string; proposed_by: string; approved_by: string | null }>;
+  }>('/models/overview', { signal });
+export const createChallengerModel = (body: { name: string; weights: Record<string, number>; lift_top30_pct: number }) =>
+  liveRequest('/models/challenger', jsonInit('POST', body));
+export const promoteChallengerModel = (modelId: string) =>
+  liveRequest(`/models/${encodeURIComponent(modelId)}/promote`, { method: 'POST' });
+
+export const runTimeMachine = (advance_days: number) =>
+  liveRequest<{ demo_only: boolean; advance_days: number; cases_updated: number; transitions: Array<{ case_id: string; account_no: string; from_class: string | null; to_class: string; as_of_date: string; overdue_days: number }> }>(
+    '/simulation/time-machine',
+    jsonInit('POST', { advance_days }),
+  );
+export const runBreakItSuite = () =>
+  liveRequest<{ checks: Array<{ name: string; refused: boolean; valid?: boolean; checked?: number; reason?: string }> }>('/simulation/break-it', { method: 'POST' });
+export const runScaleBenchmark = (case_count: number) =>
+  liveRequest<{ demo_only: boolean; cases_evaluated: number; elapsed_ms: number; cases_per_second: number; class_distribution: Record<string, number> }>(
+    '/simulation/scale-test',
+    jsonInit('POST', { case_count }),
+  );
