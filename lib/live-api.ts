@@ -261,6 +261,73 @@ export type ProvisionEstimateView = {
   by_class_paise: Record<string, number>;
   basis: string;
 };
+
+export type AgentProfileView = {
+  staff_id: string;
+  username: string;
+  branch: string;
+  pin_codes: string[];
+  eligible_classes: string[];
+  max_open_cases: number;
+  open_cases: number;
+  utilization_percent: number;
+  at_capacity: boolean;
+  over_capacity: boolean;
+  available: boolean;
+  base_lat: number | null;
+  base_lon: number | null;
+  resolution_rate_bps: number;
+};
+
+export type AllocationCaseRow = {
+  case_id: string;
+  account_no: string;
+  branch: string;
+  region: string;
+  product_type: string;
+  status: string;
+  current_class: string | null;
+  overdue_days: number | null;
+  pin_code: string | null;
+  effective_score: number | null;
+  effective_tier: number | null;
+  channel: string;
+  requires_field_agent: boolean;
+  channel_reason: string;
+  assigned_agent_id: string | null;
+  allocation_mode: string | null;
+  allocation_reason: string | null;
+  distance_km: number | null;
+};
+
+export type AllocationOverview = {
+  team_summary: {
+    total_agents: number;
+    available_agents: number;
+    total_open_cases: number;
+    total_capacity: number;
+    over_capacity_agents: number;
+    unassigned_field_cases: number;
+    warnings: string[];
+  };
+  channel_counts: Record<string, number>;
+  agents: AgentProfileView[];
+  cases: AllocationCaseRow[];
+};
+
+export type CaseAllocationRecord = {
+  id: string;
+  case_id: string;
+  channel: string;
+  allocation_mode: string;
+  agent_id: string | null;
+  previous_agent_id: string | null;
+  reason: string;
+  distance_km: number | null;
+  actor_id: string;
+  created_at: string;
+  event_sequence: number;
+};
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -370,3 +437,39 @@ export const saveIracFinancialInput = (id: string, body: Record<string, unknown>
   liveRequest<{ case_id: string; as_of_date: string; status: string }>(`/cases/${encodeURIComponent(id)}/irac-financial-input`, jsonInit('PUT', body));
 export const runDayEndJob = () =>
   liveRequest<{ cases_checked: number; as_of_date: string; already_completed: boolean }>('/jobs/day-end/run', { method: 'POST' });
+
+export const fetchAllocationOverview = (signal?: AbortSignal) =>
+  liveRequest<AllocationOverview>('/allocation/overview', { signal });
+export const updateAgentProfile = (
+  agentId: string,
+  body: {
+    pin_codes: string[];
+    eligible_classes: string[];
+    max_open_cases: number;
+    available: boolean;
+    base_lat?: number | null;
+    base_lon?: number | null;
+    resolution_rate_bps: number;
+  },
+) => liveRequest<AgentProfileView>(`/allocation/agents/${encodeURIComponent(agentId)}`, jsonInit('PUT', body));
+export const runAutoAllocation = (body: { digital_escalation_days: number; digital_days_elapsed: number }) =>
+  liveRequest<{
+    allocated_count: number;
+    skipped_count: number;
+    digital_count: number;
+    paused_or_no_action_count: number;
+    allocated: Array<{ case_id: string; agent_id: string; channel: string; reason: string }>;
+    skipped: Array<{ case_id: string; channel: string; reason: string }>;
+  }>('/allocation/run', jsonInit('POST', body));
+export const rebalanceAllocations = () =>
+  liveRequest<{ reassigned_count: number; skipped_count: number }>('/allocation/rebalance', { method: 'POST' });
+export const reassignCaseAgent = (
+  caseId: string,
+  body: { agent_id: string; reason: string; allow_over_capacity?: boolean },
+) =>
+  liveRequest<{ case_id: string; assigned_agent_id: string; reason: string }>(
+    `/cases/${encodeURIComponent(caseId)}/reassign`,
+    jsonInit('POST', body),
+  );
+export const fetchCaseAllocations = (caseId: string, signal?: AbortSignal) =>
+  liveRequest<{ items: CaseAllocationRecord[] }>(`/cases/${encodeURIComponent(caseId)}/allocations`, { signal });

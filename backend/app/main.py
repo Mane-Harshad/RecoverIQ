@@ -31,6 +31,8 @@ def ready():
             connection.execute(text("SELECT 1 FROM risk_assessment WHERE 1=0"))
             connection.execute(text("SELECT 1 FROM credit_observation WHERE 1=0"))
             connection.execute(text("SELECT 1 FROM risk_override WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM agent_profile WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM case_allocation WHERE 1=0"))
         return {"status": "ready"}
     except Exception:
         # Do not expose connection strings, database errors or credentials.
@@ -54,3 +56,6 @@ app.include_router(risk_router)
 
 from app.credit_routes import router as credit_router
 app.include_router(credit_router)
+
+from app.allocation_routes import router as allocation_router
+app.include_router(allocation_router)
