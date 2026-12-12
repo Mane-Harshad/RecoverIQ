@@ -19,9 +19,12 @@ from app.db.models import (
     CommunicationLog,
     ConsentRecord,
     ContactPreference,
+    DisputeRecord,
     Instalment,
     LoanAccount,
+    PaymentIntent,
     Portfolio,
+    PromiseToPay,
     RecoveryCase,
     RiskSignal,
     Staff,
@@ -558,8 +561,62 @@ def submit_borrower_action(
     )
     db.add(action)
 
-    if body.action_type == 'dispute':
+    # Mirror into unified operational ledgers (M9/M10) while keeping payment Pending until webhook.
+    if body.action_type == 'payment_intent':
+        db.add(
+            PaymentIntent(
+                id=uuid4().hex,
+                case_id=c.id,
+                idempotency_key=f'borr_{act_id}',
+                gateway_payment_id=None,
+                amount_paise=body.amount_paise,
+                mode='payment_link',
+                status='pending',
+                receipt_no=None,
+                settlement_status='unsettled',
+                settled_paise=None,
+                created_by=issuer.id,
+                created_at=_now_iso(),
+                confirmed_at=None,
+            )
+        )
+    elif body.action_type == 'promise':
+        db.add(
+            PromiseToPay(
+                id=uuid4().hex,
+                case_id=c.id,
+                amount_paise=body.amount_paise,
+                due_date=datetime.strptime(body.target_date, '%Y-%m-%d').date(),
+                channel='borrower_portal',
+                status='open',
+                escalated_task_id=None,
+                actor_id=issuer.id,
+                created_at=_now_iso(),
+                resolved_at=None,
+            )
+        )
+    elif body.action_type == 'dispute':
+        # Raising a dispute immediately pauses outbound Compliance Gate nudges (T9).
         c.status = 'Disputed'
+        today = datetime.now(IST).date()
+        db.add(
+            DisputeRecord(
+                id=uuid4().hex,
+                case_id=c.id,
+                dispute_type='wrong_amount',
+                description=body.reason_or_note,
+                attachment_ref=None,
+                owner_role='l2',
+                sla_due_date=today + timedelta(days=7),
+                lender_sla_due_date=None,
+                status='open',
+                resolution_note=None,
+                created_by=issuer.id,
+                created_at=_now_iso(),
+                resolved_at=None,
+            )
+        )
+
     append_event(
         db,
         issuer,
