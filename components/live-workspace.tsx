@@ -24,6 +24,7 @@ import {
 import { LiveAllocation } from '@/components/live-allocation';
 import { CaseCommunicationsPanel, LiveCommunications } from '@/components/live-communications';
 import { LivePayments, LivePromises } from '@/components/live-payments-promises';
+import { LiveAgentPwa, LiveVisits } from '@/components/live-visits-agent';
 import {
   ApiError,
   assignCaseAgent,
@@ -997,7 +998,7 @@ function LiveAudit({ staff }: { staff: LiveStaff }) {
   );
 }
 
-export const LIVE_ROUTES = ['/dashboard', '/agent', '/cases', '/intake', '/allocation', '/promises', '/payments', '/communications', '/irac', '/audit'];
+export const LIVE_ROUTES = ['/dashboard', '/agent', '/cases', '/intake', '/allocation', '/visits', '/promises', '/payments', '/communications', '/irac', '/audit'];
 
 export function LiveWorkspace({ pathname, staff }: { pathname: string; staff: LiveStaff }) {
   if (pathname.startsWith('/cases/')) {
@@ -1005,6 +1006,7 @@ export function LiveWorkspace({ pathname, staff }: { pathname: string; staff: Li
   }
   if (pathname === '/intake') return <LiveIntake />;
   if (pathname === '/allocation') return <LiveAllocation staff={staff} />;
+  if (pathname === '/visits') return <LiveVisits staff={staff} />;
   if (pathname === '/promises') return <LivePromises staff={staff} />;
   if (pathname === '/payments') return <LivePayments staff={staff} />;
   if (pathname === '/communications') return <LiveCommunications staff={staff} />;
@@ -1021,15 +1023,7 @@ export function LiveWorkspace({ pathname, staff }: { pathname: string; staff: Li
     );
   }
   if (pathname === '/agent') {
-    return (
-      <LiveCases
-        key={pathname}
-        staff={staff}
-        title="Field worklist"
-        subtitle="Assigned accounts ranked by risk tier and score, with cure ladder and guidance."
-        prioritizeRisk
-      />
-    );
+    return <LiveAgentPwa staff={staff} />;
   }
   return (
     <LiveCases

@@ -1,4 +1,4 @@
-﻿export const LIVE_MODE = process.env.NEXT_PUBLIC_RECOVERIQ_MODE !== 'prototype';
+export const LIVE_MODE = process.env.NEXT_PUBLIC_RECOVERIQ_MODE !== 'prototype';
 
 export type StaffRoleCode = 'agent' | 'l2' | 'l1' | 'executive';
 
@@ -641,4 +641,57 @@ export const resolveDispute = (disputeId: string, body: { resolution_note: strin
   liveRequest<DisputeItem>(`/disputes/${encodeURIComponent(disputeId)}/resolve`, jsonInit('POST', body));
 export const flagHardship = (caseId: string, reason: string) =>
   liveRequest<{ case_id: string; hardship_flagged: boolean }>(`/cases/${encodeURIComponent(caseId)}/hardship`, jsonInit('POST', { reason }));
+
+// --- Milestone 7: Field Visits & Offline Sync ---
+export type VisitItem = {
+  id: string;
+  case_id: string;
+  account_no: string | null;
+  agent_id: string;
+  client_event_id: string;
+  device_time: string;
+  server_time: string;
+  lat: number;
+  lon: number;
+  distance_km: number | null;
+  geofence_verified: 'verified' | 'unverified';
+  consent_selfie: boolean;
+  selfie_ref: string | null;
+  biometric_template_created: boolean;
+  recording_intimated: boolean;
+  outcome: string;
+  review_status: string;
+  review_note: string | null;
+  evidence_hash: string;
+  created_at: string;
+};
+
+export type NoteItem = {
+  id: string;
+  case_id: string;
+  visit_id: string | null;
+  author_id: string;
+  language: string;
+  original_text: string;
+  audio_ref: string | null;
+  original_transcript: string | null;
+  translated_text: string | null;
+  reason_tag: string;
+  sentiment: string;
+  created_at: string;
+  versions: Array<{ version: number; edited_text: string; editor_id: string; edit_reason: string; created_at: string }>;
+};
+
+export const fetchVisits = (unverifiedOnly = false, signal?: AbortSignal) =>
+  liveRequest<{ items: VisitItem[]; notes: NoteItem[] }>(`/visits?unverified_only=${unverifiedOnly}`, { signal });
+export const checkInVisit = (body: Record<string, unknown>) =>
+  liveRequest<VisitItem & { duplicate_ignored: boolean }>('/visits/check-in', jsonInit('POST', body));
+export const syncOfflineVisits = (events: unknown[]) =>
+  liveRequest<{ synced: number; duplicates_ignored: number; items: VisitItem[] }>('/visits/sync', jsonInit('POST', { events }));
+export const reviewVisit = (visitId: string, body: { review_status: 'approved' | 'rejected'; review_note: string }) =>
+  liveRequest<VisitItem>(`/visits/${encodeURIComponent(visitId)}/review`, jsonInit('POST', body));
+export const createNote = (caseId: string, body: Record<string, unknown>) =>
+  liveRequest<NoteItem>(`/cases/${encodeURIComponent(caseId)}/notes`, jsonInit('POST', body));
+export const editNoteVersion = (noteId: string, body: { edited_text: string; edit_reason: string }) =>
+  liveRequest<NoteItem>(`/notes/${encodeURIComponent(noteId)}/edit`, jsonInit('POST', body));
 
