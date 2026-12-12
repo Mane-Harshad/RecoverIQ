@@ -304,3 +304,49 @@ class CaseAllocation(Base):
     __table_args__ = (
         UniqueConstraint('case_id', 'event_sequence', name='uq_case_allocation_sequence'),
     )
+
+
+class CommunicationLog(Base):
+    """All outbound digital/contact attempts, including Compliance Gate blocks."""
+    __tablename__ = 'communication_log'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), index=True)
+    channel: Mapped[str] = mapped_column(String(16))
+    template_stage: Mapped[str] = mapped_column(String(32))
+    language: Mapped[str] = mapped_column(String(24))
+    status: Mapped[str] = mapped_column(String(24))
+    block_reason: Mapped[str | None] = mapped_column(String(300))
+    message_preview: Mapped[str] = mapped_column(String(1000))
+    borrower_token_id: Mapped[str | None] = mapped_column(String(64))
+    attempted_at_ist: Mapped[str] = mapped_column(String(40))
+    actor_id: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    event_sequence: Mapped[int] = mapped_column(Integer)
+
+
+class BorrowerAccessToken(Base):
+    """One-time self-cure link and OTP session hashes; no sensitive data stored plaintext."""
+    __tablename__ = 'borrower_access_token'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), index=True)
+    issued_by_staff_id: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    otp_hash: Mapped[str | None] = mapped_column(String(64))
+    otp_expires_at: Mapped[int | None] = mapped_column(BigInteger)
+    otp_attempts: Mapped[int] = mapped_column(Integer, default=0)
+    verified_session_hash: Mapped[str | None] = mapped_column(String(64))
+    expires_at: Mapped[int] = mapped_column(BigInteger)
+    created_at: Mapped[str] = mapped_column(String(40))
+
+
+class BorrowerActionRequest(Base):
+    """Self-service borrower promise, callback, dispute, or pending payment intent."""
+    __tablename__ = 'borrower_action_request'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), index=True)
+    action_type: Mapped[str] = mapped_column(String(24))
+    amount_paise: Mapped[int | None] = mapped_column(BigInteger)
+    target_date: Mapped[str | None] = mapped_column(String(32))
+    reason_or_note: Mapped[str | None] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(24))
+    created_at: Mapped[str] = mapped_column(String(40))
+
