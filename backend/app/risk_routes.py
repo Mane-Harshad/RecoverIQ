@@ -6,10 +6,11 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from app.db.models import Staff, RiskSignal, RiskAssessment, RiskOverride, CreditObservation, Instalment, IracSnapshot, RecoveryCase
+from app.db.models import Staff, RiskSignal, RiskAssessment, RiskOverride, CreditObservation, Instalment, IracSnapshot, RecoveryCase, ContactPreference, ConsentRecord, CaseProfile
 from app.db.session import get_db
 from app.domain.risk import SyntheticSignals, score, VERSION
 from app.domain.risk_decisions import WhatIf, OverrideRequest, priority, simulate
+from app.domain.risk_prognosis import compute_prognosis, compute_cure_ladder, compute_next_best_action
 from app.services.auth import current_staff
 from app.services.audit import canonical, append_event, lock_portfolio
 from app.services.cases import get_case, latest_snapshot, latest_day_end, scoped_cases
@@ -215,3 +216,62 @@ def queue(response:Response,limit:int=Query(50,ge=1,le=200),offset:int=Query(0,g
         items.append(effective(db,row,r,staff))
     items.sort(key=lambda r:(r['effective_tier'],-r['effective_score_hundredths'],-r['overdue_days'],r['case_id']))
     return {'items':items[offset:offset+limit],'total':len(items),'unavailable':unavailable,'limit':limit,'offset':offset,'source':'synthetic','action_enabled':False}
+
+
+@router.get('/cases/{case_id}/risk/guidance')
+def guidance(case_id:str,response:Response,staff:Staff=Depends(current_staff),db:Session=Depends(get_db)):
+    response.headers['Cache-Control']='no-store'
+    row=get_case(db,staff,case_id)
+    c,a,_=row
+    result=calculate(db,row)
+    eff=effective(db,row,result,staff)
+    snap=latest_snapshot(db,c.id)
+    signal_row=db.get(RiskSignal,c.id)
+    inputs=SyntheticSignals.model_validate_json(signal_row.inputs_json) if signal_row else None
+    if inputs and (inputs.observed_on>snap.as_of_date or (snap.as_of_date-inputs.observed_on).days>90):
+        inputs=None
+    instalments=list(db.scalars(select(Instalment).where(Instalment.loan_account_id==a.id)))
+    pref=db.get(ContactPreference,c.id)
+    profile=db.get(CaseProfile,c.id)
+    consent_rows=list(db.scalars(select(ConsentRecord).where(ConsentRecord.case_id==c.id).order_by(ConsentRecord.event_sequence.desc())))
+    seen=set();active_consents=[];ts_now=datetime.now(timezone.utc)
+    for cr in consent_rows:
+        if cr.purpose not in seen:
+            seen.add(cr.purpose)
+            if cr.granted and cr.expires_at and datetime.fromisoformat(cr.expires_at)>ts_now:
+                active_consents.append(cr.purpose)
+    prognosis=compute_prognosis(
+        current_class=snap.current_class,
+        overdue_days=snap.overdue_days,
+        effective_score=eff['effective_score'],
+        effective_tier=eff['effective_tier'],
+        signals=inputs,
+    )
+    cure_ladder=compute_cure_ladder(
+        instalments=instalments,
+        as_of=snap.as_of_date,
+        current_class=snap.current_class,
+    )
+    next_best_action=compute_next_best_action(
+        current_class=snap.current_class,
+        status=c.status,
+        effective_tier=eff['effective_tier'],
+        effective_suggested_channel=eff['effective_suggested_channel'],
+        prognosis=prognosis,
+        language=(pref.language if pref else (profile.language if profile else None)),
+        window_start=pref.window_start if pref else None,
+        window_end=pref.window_end if pref else None,
+        blocked_channels=json.loads(pref.blocked_channels_json) if pref else [],
+        active_consents=active_consents,
+    )
+    return {
+        'case_id':c.id,
+        'as_of_date':snap.as_of_date.isoformat(),
+        'model_version':VERSION,
+        'effective_score':eff['effective_score'],
+        'effective_tier':eff['effective_tier'],
+        'prognosis':prognosis,
+        'cure_ladder':cure_ladder,
+        'next_best_action':next_best_action,
+        'action_enabled':False,
+    }

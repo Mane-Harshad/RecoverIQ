@@ -96,6 +96,13 @@ def timeline(case_id:str,staff:Staff=Depends(current_staff),db:Session=Depends(g
 def assignment(case_id:str,body:Assignment,staff:Staff=Depends(current_staff),db:Session=Depends(get_db)):
     return assign(db,staff,case_id,body.agent_id)
 
+@router.get('/staff/agents')
+def list_agents(staff:Staff=Depends(current_staff),db:Session=Depends(get_db)):
+    if staff.role not in ('l2','l1'):raise HTTPException(403,'Manager permission required')
+    q=select(Staff).where(Staff.portfolio_id==staff.portfolio_id,Staff.role=='agent',Staff.active.is_(True),Staff.region==staff.region)
+    if staff.role=='l2':q=q.where(Staff.branch==staff.branch)
+    return {'items':[{'id':a.id,'username':a.username,'region':a.region,'branch':a.branch} for a in db.scalars(q.order_by(Staff.username))]}
+
 @router.get('/audit')
 def audit(limit:int=Query(100,ge=1,le=200),offset:int=Query(0,ge=0),staff:Staff=Depends(current_staff),db:Session=Depends(get_db)):
     from app.db.models import RecoveryCase
