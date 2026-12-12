@@ -39,6 +39,10 @@ class SyntheticSignals(BaseModel):
         return self
 
 
+def bureau_subscore(bureau):
+    return None if bureau is None else 0 if bureau>=800 else 10 if bureau>=750 else 30 if bureau>=700 else 55 if bureau>=650 else 75 if bureau>=600 else 95
+
+
 def score(*,current_class,as_of,product_type,is_secured,guaranteed,missed_emis,signals=None,trend=None,status='Open'):
     """Inputs are already scope-checked. Unknown values are explicitly provisional."""
     s=signals; factors=[]; missing=[]
@@ -58,7 +62,7 @@ def score(*,current_class,as_of,product_type,is_secured,guaranteed,missed_emis,s
     if broken is None: missing.append('broken_promises')
     add('missed',min(100,[0,30,60,100][min(3,missed_emis)]+25*(broken or 0)),'Unpaid instalments and recorded broken promises')
     bureau=s.bureau_score if s and s.bureau_date and 0<=(as_of-s.bureau_date).days<=90 else None
-    add('bureau',None if bureau is None else 0 if bureau>=800 else 10 if bureau>=750 else 30 if bureau>=700 else 55 if bureau>=650 else 75 if bureau>=600 else 95,'Bureau risk band')
+    add('bureau',bureau_subscore(bureau),'Bureau risk band')
     ratings=[RATINGS[r] for r in (s.internal_rating,s.external_rating) if r] if s else []
     add('rating',max(ratings) if ratings else None,'Worse available lender or agency rating band')
     n=s.enquiries_90d if s else None

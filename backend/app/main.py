@@ -3,7 +3,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from app.db.session import make_engine
 
-app = FastAPI(title="RecoverIQ API", version="0.6.0", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="RecoverIQ API", version="0.8.0", docs_url=None, redoc_url=None, openapi_url=None)
 
 
 @app.get("/health")
@@ -29,6 +29,8 @@ def ready():
             connection.execute(text("SELECT 1 FROM day_end_run WHERE 1=0"))
             connection.execute(text("SELECT 1 FROM risk_signal WHERE 1=0"))
             connection.execute(text("SELECT 1 FROM risk_assessment WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM credit_observation WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM risk_override WHERE 1=0"))
         return {"status": "ready"}
     except Exception:
         # Do not expose connection strings, database errors or credentials.
@@ -49,3 +51,6 @@ app.include_router(irac_router)
 
 from app.risk_routes import router as risk_router
 app.include_router(risk_router)
+
+from app.credit_routes import router as credit_router
+app.include_router(credit_router)

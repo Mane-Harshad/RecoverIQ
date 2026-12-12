@@ -235,3 +235,35 @@ class RiskAssessment(Base):
     created_at: Mapped[str] = mapped_column(String(40))
     model_version: Mapped[str] = mapped_column(String(64))
     result_json: Mapped[str] = mapped_column(String)
+
+
+class CreditObservation(Base):
+    """Derived synthetic metadata only. No raw transaction rows or enquiry dates."""
+    __tablename__ = 'credit_observation'
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), primary_key=True)
+    signal_digest: Mapped[str] = mapped_column(String(64))
+    metadata_json: Mapped[str] = mapped_column(String)
+    actor_id: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    updated_at: Mapped[str] = mapped_column(String(40))
+
+
+class RiskOverride(Base):
+    """Append-only synthetic manager decisions, bound to an assessment baseline."""
+    __tablename__ = 'risk_override'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), index=True)
+    assessment_id: Mapped[str] = mapped_column(ForeignKey('risk_assessment.id'))
+    baseline_digest: Mapped[str] = mapped_column(String(64))
+    actor_id: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    created_at: Mapped[str] = mapped_column(String(40))
+    event_sequence: Mapped[int] = mapped_column(Integer)
+    action: Mapped[str] = mapped_column(String(8))
+    score: Mapped[int | None] = mapped_column(Integer)
+    tier: Mapped[int | None] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(String(500))
+    __table_args__ = (
+        UniqueConstraint('case_id','event_sequence',name='uq_risk_override_sequence'),
+        CheckConstraint('score IS NULL OR score BETWEEN 0 AND 100',name='ck_risk_override_score'),
+        CheckConstraint('tier IS NULL OR tier BETWEEN 1 AND 3',name='ck_risk_override_tier'),
+        CheckConstraint("(action = 'set' AND (score IS NOT NULL OR tier IS NOT NULL)) OR (action = 'clear' AND score IS NULL AND tier IS NULL)",name='ck_risk_override_action'),
+    )
