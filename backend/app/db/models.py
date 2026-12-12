@@ -419,3 +419,56 @@ class DisputeRecord(Base):
     created_at: Mapped[str] = mapped_column(String(40))
     resolved_at: Mapped[str | None] = mapped_column(String(40))
 
+
+class FieldVisit(Base):
+    """GPS-verified field visit evidence pack; stores photo refs only (no biometrics)."""
+    __tablename__ = 'field_visit'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), index=True)
+    agent_id: Mapped[str] = mapped_column(ForeignKey('staff.id'), index=True)
+    client_event_id: Mapped[str] = mapped_column(String(64), unique=True)
+    device_time: Mapped[str] = mapped_column(String(40))
+    server_time: Mapped[str] = mapped_column(String(40))
+    lat: Mapped[float] = mapped_column(Float)
+    lon: Mapped[float] = mapped_column(Float)
+    distance_km: Mapped[float | None] = mapped_column(Float)
+    geofence_verified: Mapped[str] = mapped_column(String(16))
+    consent_selfie: Mapped[bool] = mapped_column(Boolean, default=False)
+    selfie_ref: Mapped[str | None] = mapped_column(String(200))
+    recording_intimated: Mapped[bool] = mapped_column(Boolean, default=False)
+    outcome: Mapped[str] = mapped_column(String(32))
+    third_party_guard_ack: Mapped[bool] = mapped_column(Boolean, default=True)
+    review_status: Mapped[str] = mapped_column(String(16), default='pending')
+    review_note: Mapped[str | None] = mapped_column(String(300))
+    evidence_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[str] = mapped_column(String(40))
+
+
+class BorrowerNote(Base):
+    """Immutable original typed/voice borrower statement + translation and sentiment."""
+    __tablename__ = 'borrower_note'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), index=True)
+    visit_id: Mapped[str | None] = mapped_column(ForeignKey('field_visit.id'))
+    author_id: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    language: Mapped[str] = mapped_column(String(24))
+    original_text: Mapped[str] = mapped_column(String(1000))
+    audio_ref: Mapped[str | None] = mapped_column(String(200))
+    original_transcript: Mapped[str | None] = mapped_column(String(1000))
+    translated_text: Mapped[str | None] = mapped_column(String(1000))
+    reason_tag: Mapped[str] = mapped_column(String(32))
+    sentiment: Mapped[str] = mapped_column(String(16), default='neutral')
+    created_at: Mapped[str] = mapped_column(String(40))
+
+
+class BorrowerNoteVersion(Base):
+    """Append-only transcript/note edit history; never overwrites original audio or transcript."""
+    __tablename__ = 'borrower_note_version'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    note_id: Mapped[str] = mapped_column(ForeignKey('borrower_note.id'), index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    edited_text: Mapped[str] = mapped_column(String(1000))
+    editor_id: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    edit_reason: Mapped[str] = mapped_column(String(300))
+    created_at: Mapped[str] = mapped_column(String(40))
+

@@ -40,6 +40,9 @@ def ready():
             connection.execute(text("SELECT 1 FROM payment_allocation WHERE 1=0"))
             connection.execute(text("SELECT 1 FROM promise_to_pay WHERE 1=0"))
             connection.execute(text("SELECT 1 FROM dispute_record WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM field_visit WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM borrower_note WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM borrower_note_version WHERE 1=0"))
         return {"status": "ready"}
     except Exception:
         # Do not expose connection strings, database errors or credentials.
@@ -75,3 +78,6 @@ app.include_router(payments_router)
 
 from app.promises_routes import router as promises_router
 app.include_router(promises_router)
+
+from app.visits_routes import router as visits_router
+app.include_router(visits_router)
