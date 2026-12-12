@@ -8,13 +8,13 @@ const isCaseBase = (p: string[]) => p[0] === 'cases' && id.test(p[1] ?? '');
 const isAllowed = (method: string, p: string[]) => {
   const s = p.join('/');
   if (method === 'GET') {
-    if (['auth/me', 'cases', 'audit', 'audit/verify-chain', 'staff/agents', 'portfolio/provision-estimate', 'risk/queue'].includes(s)) {
+    if (['auth/me', 'cases', 'audit', 'audit/verify-chain', 'staff/agents', 'portfolio/provision-estimate', 'risk/queue', 'allocation/overview'].includes(s)) {
       return true;
     }
     if (isCaseBase(p)) {
       if (p.length === 2) return true;
       if (p.length === 3) {
-        return ['story', 'timeline', 'irac-history', 'replay', 'contact', 'preferences', 'consents', 'credit', 'risk'].includes(p[2]);
+        return ['story', 'timeline', 'irac-history', 'replay', 'contact', 'preferences', 'consents', 'credit', 'risk', 'allocations'].includes(p[2]);
       }
       if (p.length === 4 && p[2] === 'risk') {
         return ['history', 'overrides', 'guidance'].includes(p[3]);
@@ -23,16 +23,17 @@ const isAllowed = (method: string, p: string[]) => {
     return p.length === 3 && p[0] === 'intake' && id.test(p[1]) && p[2] === 'rejections';
   }
   if (method === 'POST') {
-    if (['auth/login', 'auth/logout', 'intake/upload/csv', 'jobs/day-end/run'].includes(s)) {
+    if (['auth/login', 'auth/logout', 'intake/upload/csv', 'jobs/day-end/run', 'allocation/run', 'allocation/rebalance'].includes(s)) {
       return true;
     }
     if (isCaseBase(p)) {
-      if (p.length === 3) return ['assign', 'consents'].includes(p[2]);
+      if (p.length === 3) return ['assign', 'reassign', 'consents'].includes(p[2]);
       if (p.length === 4 && p[2] === 'risk') return ['assess', 'what-if', 'override'].includes(p[3]);
     }
     return false;
   }
   if (method === 'PUT') {
+    if (p.length === 3 && p[0] === 'allocation' && p[1] === 'agents' && id.test(p[2] ?? '')) return true;
     if (!isCaseBase(p)) return false;
     if (p.length === 3) return ['contact', 'preferences', 'irac-financial-input'].includes(p[2]);
     if (p.length === 4 && p[2] === 'risk' && p[3] === 'signals') return true;
@@ -46,7 +47,7 @@ const bodyPolicy = (method: string, p: string[]): { type: string; max: number } 
   const s = p.join('/');
   if (method === 'GET') return null;
   if (method === 'POST') {
-    if (['auth/logout', 'jobs/day-end/run'].includes(s) || (p.length === 4 && p[2] === 'risk' && p[3] === 'assess')) {
+    if (['auth/logout', 'jobs/day-end/run', 'allocation/rebalance'].includes(s) || (p.length === 4 && p[2] === 'risk' && p[3] === 'assess')) {
       return null;
     }
     if (s === 'intake/upload/csv') return { type: 'text/csv', max: 1024 * 1024 };

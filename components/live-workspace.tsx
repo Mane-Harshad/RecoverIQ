@@ -21,10 +21,12 @@ import {
   PrivacyAndConsentPanel,
   RiskAndDecisionsPanel,
 } from '@/components/live-case-panels';
+import { LiveAllocation } from '@/components/live-allocation';
 import {
   ApiError,
   assignCaseAgent,
   fetchAllCases,
+  fetchCaseAllocations,
   fetchCaseConsents,
   fetchCaseContact,
   fetchCaseCredit,
@@ -39,6 +41,7 @@ import {
   liveRequest,
   runDayEndJob,
   type AuditEvent,
+  type CaseAllocationRecord,
   type ConsentsView,
   type ContactView,
   type CreditView,
@@ -547,6 +550,7 @@ function LiveDetail({ id, staff }: { id: string; staff: LiveStaff }) {
         overridesRes,
         riskHistoryRes,
         agentsRes,
+        allocationsRes,
       ] = await Promise.all([
         liveRequest<LiveCase>(path, { signal }),
         liveRequest<{ story: string }>(path + '/story', { signal }),
@@ -561,6 +565,7 @@ function LiveDetail({ id, staff }: { id: string; staff: LiveStaff }) {
         fetchCaseOverrides(id, signal).catch(() => ({ items: [] })),
         fetchCaseRiskHistory(id, signal).catch(() => ({ items: [] })),
         isManager ? fetchStaffAgents(signal).catch(() => ({ items: [] })) : Promise.resolve({ items: [] }),
+        fetchCaseAllocations(id, signal).catch(() => ({ items: [] })),
       ]);
 
       return {
@@ -577,6 +582,7 @@ function LiveDetail({ id, staff }: { id: string; staff: LiveStaff }) {
         overrides: (overridesRes as { items: RiskOverrideRecord[] }).items,
         riskHistory: (riskHistoryRes as { items: Array<RiskView & { created_at: string }> }).items,
         agents: (agentsRes as { items: StaffAgent[] }).items,
+        allocations: (allocationsRes as { items: CaseAllocationRecord[] }).items,
       };
     },
     [id, staff.role],
@@ -674,6 +680,7 @@ function LiveDetail({ id, staff }: { id: string; staff: LiveStaff }) {
                       Branch: c.branch,
                       Region: c.region,
                       'Assigned agent': c.assigned_agent_id ?? 'Unassigned',
+                      'Allocation reason': data.allocations[0]?.reason,
                       City: c.profile?.city,
                       State: c.profile?.state,
                       PIN: c.profile?.pin_code,
@@ -985,13 +992,14 @@ function LiveAudit({ staff }: { staff: LiveStaff }) {
   );
 }
 
-export const LIVE_ROUTES = ['/dashboard', '/agent', '/cases', '/intake', '/irac', '/audit'];
+export const LIVE_ROUTES = ['/dashboard', '/agent', '/cases', '/intake', '/allocation', '/irac', '/audit'];
 
 export function LiveWorkspace({ pathname, staff }: { pathname: string; staff: LiveStaff }) {
   if (pathname.startsWith('/cases/')) {
     return <LiveDetail key={pathname} id={decodeURIComponent(pathname.slice(7))} staff={staff} />;
   }
   if (pathname === '/intake') return <LiveIntake />;
+  if (pathname === '/allocation') return <LiveAllocation staff={staff} />;
   if (pathname === '/audit') return <LiveAudit staff={staff} />;
   if (pathname === '/irac') {
     return (
