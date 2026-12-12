@@ -43,6 +43,10 @@ def ready():
             connection.execute(text("SELECT 1 FROM field_visit WHERE 1=0"))
             connection.execute(text("SELECT 1 FROM borrower_note WHERE 1=0"))
             connection.execute(text("SELECT 1 FROM borrower_note_version WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM rule_config_version WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM model_version_record WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM bureau_update_item WHERE 1=0"))
+            connection.execute(text("SELECT 1 FROM retention_policy WHERE 1=0"))
         return {"status": "ready"}
     except Exception:
         # Do not expose connection strings, database errors or credentials.
@@ -81,3 +85,12 @@ app.include_router(promises_router)
 
 from app.visits_routes import router as visits_router
 app.include_router(visits_router)
+
+from app.analytics_routes import router as analytics_router
+app.include_router(analytics_router)
+
+from app.governance_routes import router as governance_router
+app.include_router(governance_router)
+
+from app.simulation_routes import router as simulation_router
+app.include_router(simulation_router)

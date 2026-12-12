@@ -472,3 +472,57 @@ class BorrowerNoteVersion(Base):
     edit_reason: Mapped[str] = mapped_column(String(300))
     created_at: Mapped[str] = mapped_column(String(40))
 
+
+class RuleConfigVersion(Base):
+    """Maker-checker versioned policy & threshold library (M14)."""
+    __tablename__ = 'rule_config_version'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    portfolio_id: Mapped[str] = mapped_column(ForeignKey('portfolio.id'), index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(24))
+    config_json: Mapped[str] = mapped_column(String)
+    impact_summary: Mapped[str] = mapped_column(String(500))
+    proposed_by: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    approved_by: Mapped[str | None] = mapped_column(ForeignKey('staff.id'))
+    created_at: Mapped[str] = mapped_column(String(40))
+    approved_at: Mapped[str | None] = mapped_column(String(40))
+
+
+class ModelVersionRecord(Base):
+    """Champion-challenger risk model governance & drift records (M13)."""
+    __tablename__ = 'model_version_record'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    portfolio_id: Mapped[str] = mapped_column(ForeignKey('portfolio.id'), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    role: Mapped[str] = mapped_column(String(24))
+    weights_json: Mapped[str] = mapped_column(String)
+    lift_top30_pct: Mapped[float] = mapped_column(Float, default=64.0)
+    drift_status: Mapped[str] = mapped_column(String(24), default='stable')
+    status: Mapped[str] = mapped_column(String(24))
+    proposed_by: Mapped[str] = mapped_column(ForeignKey('staff.id'))
+    approved_by: Mapped[str | None] = mapped_column(ForeignKey('staff.id'))
+    created_at: Mapped[str] = mapped_column(String(40))
+
+
+class BureauUpdateItem(Base):
+    """Fortnightly (15th and month-end) bureau reporting queue item (M12.12)."""
+    __tablename__ = 'bureau_update_item'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey('recovery_case.id'), index=True)
+    cutoff_date: Mapped[date] = mapped_column(Date)
+    current_class: Mapped[str] = mapped_column(String(32))
+    arrears_paise: Mapped[int] = mapped_column(BigInteger)
+    has_open_bureau_dispute: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(24), default='queued')
+    created_at: Mapped[str] = mapped_column(String(40))
+
+
+class RetentionPolicy(Base):
+    """Configurable data retention and scheduled purge audit log (M12.8)."""
+    __tablename__ = 'retention_policy'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    portfolio_id: Mapped[str] = mapped_column(ForeignKey('portfolio.id'), index=True)
+    data_type: Mapped[str] = mapped_column(String(40))
+    retention_days: Mapped[int] = mapped_column(Integer)
+    last_run_at: Mapped[str | None] = mapped_column(String(40))
+    purged_count: Mapped[int] = mapped_column(Integer, default=0)
