@@ -1,15 +1,372 @@
 export const LIVE_MODE = process.env.NEXT_PUBLIC_RECOVERIQ_MODE !== 'prototype';
-export type LiveStaff = {id:string;username:string;role:'agent'|'l2'|'l1'|'executive';portfolio_id:string;region:string|null;branch:string|null};
-export type Snapshot={as_of_date:string;overdue_days:number;current_class:string;arrears_paise:number;default_flag:boolean;rule_version:string};
-export type LiveCase={id:string;account_no:string;product_type:string;is_secured:boolean;guarantee_flag:boolean;status:string;region:string;branch:string;assigned_agent_id:string|null;irac:Snapshot|null;profile:{city:string;pin_code?:string;state?:string;language?:string}|null};
-export type AuditEvent={id:string;sequence:number;case_id:string|null;actor_id:string;type:string;timestamp:string;rule_version:string;hash:string};
-export class ApiError extends Error {constructor(public status:number,message:string){super(message);}}
-export async function liveRequest<T>(path:string, options:RequestInit={}):Promise<T>{
-  const response=await fetch('/api/recoveriq'+path,{...options,cache:'no-store',credentials:'same-origin'});
-  if(!response.ok){let message=`Request failed (${response.status})`;try{const j=await response.json();if(typeof j.detail==='string')message=j.detail;}catch{} throw new ApiError(response.status,message);}
+
+export type StaffRoleCode = 'agent' | 'l2' | 'l1' | 'executive';
+
+export type LiveStaff = {
+  id: string;
+  username: string;
+  role: StaffRoleCode;
+  portfolio_id: string;
+  region: string | null;
+  branch: string | null;
+};
+
+export type Snapshot = {
+  as_of_date: string;
+  overdue_days: number;
+  current_class: string;
+  arrears_paise: number;
+  default_flag: boolean;
+  rule_version: string;
+  npa_since?: string | null;
+  doubtful_since?: string | null;
+  age_basis?: string | null;
+  provision_estimate_paise?: number | null;
+  interest_suspense_estimate_paise?: number | null;
+  estimate_status?: string | null;
+};
+
+export type LiveCase = {
+  id: string;
+  account_no: string;
+  product_type: string;
+  is_secured: boolean;
+  guarantee_flag: boolean;
+  status: string;
+  region: string;
+  branch: string;
+  assigned_agent_id: string | null;
+  irac: Snapshot | null;
+  profile: { city: string; pin_code?: string; state?: string; language?: string } | null;
+};
+
+export type AuditEvent = {
+  id: string;
+  sequence: number;
+  case_id: string | null;
+  actor_id: string;
+  type: string;
+  timestamp: string;
+  rule_version: string;
+  hash: string;
+};
+
+export type RiskReason = {
+  factor: string;
+  reason: string;
+  contribution_hundredths: number;
+  subscore?: number;
+  weight?: number;
+};
+
+export type RiskFactor = {
+  factor: string;
+  subscore: number;
+  weight: number;
+  contribution_hundredths: number;
+  reason: string;
+};
+
+export type RiskOverrideRecord = {
+  id: string;
+  assessment_id: string;
+  action: 'set' | 'clear';
+  score: number | null;
+  tier: number | null;
+  created_at: string;
+  reason?: string;
+  actor_id?: string;
+  baseline_token?: string;
+};
+
+export type RiskView = {
+  case_id: string;
+  snapshot_id: string;
+  overdue_days: number;
+  model_version: string;
+  score: number;
+  score_hundredths: number;
+  tier: number;
+  effective_score: number;
+  effective_score_hundredths: number;
+  effective_tier: number;
+  suggested_channel: string;
+  effective_suggested_channel: string;
+  override_status: 'none' | 'active' | 'stale' | 'cleared';
+  override: RiskOverrideRecord | null;
+  baseline_token?: string;
+  latest_override_id?: string | null;
+  factors?: RiskFactor[];
+  reasons: RiskReason[];
+  missing_inputs: string[];
+  provisional: boolean;
+  overrides: string[];
+  signal_status: string;
+  action_enabled: boolean;
+  source: string;
+  irac_class: string;
+  as_of_date: string;
+  assessment_id?: string;
+  unchanged?: boolean;
+};
+
+export type WhatIfResult = {
+  case_id: string;
+  factor: string;
+  original_subscore: number;
+  hypothetical_subscore: number;
+  weight: number;
+  original_score: number;
+  original_score_hundredths: number;
+  original_tier: number;
+  hypothetical_score: number;
+  hypothetical_score_hundredths: number;
+  hypothetical_tier: number;
+  delta_hundredths: number;
+  suggested_channel: string;
+  overrides: string[];
+  persisted: boolean;
+};
+
+export type RiskQueueResponse = {
+  items: RiskView[];
+  total: number;
+  unavailable: number;
+  limit: number;
+  offset: number;
+  source: string;
+  action_enabled: boolean;
+};
+
+export type PrognosisView = {
+  already_npa: boolean;
+  current_class: string;
+  next_class: string | null;
+  days_to_next_class: number | null;
+  within_15_days: boolean;
+  probability_15d: number | null;
+  roll_risk_percent: number;
+  factors: string[];
+  summary: string;
+};
+
+export type CureSplit = {
+  principal_paise: number;
+  interest_paise: number;
+  penal_paise: number;
+};
+
+export type CureLadderView = {
+  as_of_date: string;
+  current_class: string;
+  to_standard_paise: number;
+  to_standard_split: CureSplit;
+  avoid_next_class: {
+    target_class_to_avoid: string;
+    stay_in_class: string;
+    amount_paise: number;
+    cure_by_date: string;
+    split: CureSplit;
+  } | null;
+  steps: Array<{
+    goal: string;
+    amount_paise: number;
+    due_by_date: string;
+    split: CureSplit;
+  }>;
+  summary: string;
+};
+
+export type NextBestActionView = {
+  recommended_action: string;
+  channel: string;
+  tone: string;
+  language: string;
+  best_time_window: string;
+  reason: string;
+  compliance_notes: string[];
+  action_enabled: boolean;
+};
+
+export type GuidanceView = {
+  case_id: string;
+  as_of_date: string;
+  model_version: string;
+  effective_score: number;
+  effective_tier: number;
+  prognosis: PrognosisView;
+  cure_ladder: CureLadderView;
+  next_best_action: NextBestActionView;
+  action_enabled: boolean;
+};
+
+export type CreditView = {
+  case_id: string;
+  status: string;
+  source: string | null;
+  observed_on?: string;
+  as_of_date?: string;
+  provenance?: string;
+  bureau?: { band: string | null; status: string; observed_on: string | null; score?: number | null };
+  alerts: string[];
+  enquiries_90d?: number | null;
+  ratings?: { internal: string | null; external: string | null; scale: string };
+  statement_summary?: Record<string, unknown> | null;
+  statement_signals?: Record<string, unknown>;
+};
+
+export type ContactView = {
+  contact: {
+    name: string;
+    phone: string;
+    address?: string;
+    city?: string | null;
+    pin_code?: string | null;
+  } | null;
+};
+
+export type PreferencesView = {
+  preferences: {
+    language: string;
+    window_start: string | null;
+    window_end: string | null;
+    preferred_place: string | null;
+    blocked_channels: string[];
+    updated_at: string;
+    timezone: string;
+  } | null;
+};
+
+export type ConsentsView = {
+  current: Record<
+    string,
+    { id: string; granted: boolean; active: boolean; recorded_at: string; expires_at: string | null }
+  >;
+  history_count: number;
+};
+
+export type StaffAgent = {
+  id: string;
+  username: string;
+  region: string | null;
+  branch: string | null;
+};
+
+export type ProvisionEstimateView = {
+  as_of_date: string;
+  estimate_paise: number | null;
+  estimated_cases: number;
+  missing_cases: number;
+  complete: boolean;
+  by_class_paise: Record<string, number>;
+  basis: string;
+};
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+export async function liveRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch('/api/recoveriq' + path, { ...options, cache: 'no-store', credentials: 'same-origin' });
+  if (!response.ok) {
+    let message = `Request failed (${response.status})`;
+    try {
+      const j = await response.json();
+      if (typeof j.detail === 'string') message = j.detail;
+    } catch {}
+    throw new ApiError(response.status, message);
+  }
   return response.json() as Promise<T>;
 }
-export const liveLogin=(username:string,password:string)=>liveRequest<{role:LiveStaff['role']}>('/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
-export const liveMe=()=>liveRequest<LiveStaff>('/auth/me');
-export const liveLogout=()=>liveRequest('/auth/logout',{method:'POST'});
-export async function fetchAllCases(signal:AbortSignal){const all:LiveCase[]=[];const limit=200;for(let offset=0;;offset+=limit){const page=await liveRequest<{items:LiveCase[]}>(`/cases?limit=${limit}&offset=${offset}`,{signal});all.push(...page.items);if(page.items.length<limit)return all;}}
+
+const jsonInit = (method: 'POST' | 'PUT', body?: unknown): RequestInit => ({
+  method,
+  headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+  body: body !== undefined ? JSON.stringify(body) : undefined,
+});
+
+export const liveLogin = (username: string, password: string) =>
+  liveRequest<{ role: LiveStaff['role'] }>('/auth/login', jsonInit('POST', { username, password }));
+export const liveMe = () => liveRequest<LiveStaff>('/auth/me');
+export const liveLogout = () => liveRequest('/auth/logout', { method: 'POST' });
+
+export async function fetchAllCases(signal?: AbortSignal) {
+  const all: LiveCase[] = [];
+  const limit = 200;
+  for (let offset = 0; ; offset += limit) {
+    const page = await liveRequest<{ items: LiveCase[] }>(`/cases?limit=${limit}&offset=${offset}`, { signal });
+    all.push(...page.items);
+    if (page.items.length < limit) return all;
+  }
+}
+
+export const fetchRiskQueue = (limit = 200, offset = 0, signal?: AbortSignal) =>
+  liveRequest<RiskQueueResponse>(`/risk/queue?limit=${limit}&offset=${offset}`, { signal });
+export const fetchCaseRisk = (id: string, signal?: AbortSignal) =>
+  liveRequest<RiskView>(`/cases/${encodeURIComponent(id)}/risk`, { signal });
+export const assessCaseRisk = (id: string) =>
+  liveRequest<RiskView>(`/cases/${encodeURIComponent(id)}/risk/assess`, { method: 'POST' });
+export const whatIfCaseRisk = (id: string, body: { factor: string; subscore?: number; bureau_score?: number }) =>
+  liveRequest<WhatIfResult>(`/cases/${encodeURIComponent(id)}/risk/what-if`, jsonInit('POST', body));
+export const overrideCaseRisk = (
+  id: string,
+  body: {
+    action: 'set' | 'clear';
+    baseline_token: string;
+    expected_override_id: string | null;
+    score?: number | null;
+    tier?: number | null;
+    reason: string;
+  },
+) => liveRequest<RiskView>(`/cases/${encodeURIComponent(id)}/risk/override`, jsonInit('POST', body));
+export const fetchCaseOverrides = (id: string, signal?: AbortSignal) =>
+  liveRequest<{ items: RiskOverrideRecord[] }>(`/cases/${encodeURIComponent(id)}/risk/overrides`, { signal });
+export const fetchCaseRiskHistory = (id: string, signal?: AbortSignal) =>
+  liveRequest<{ items: Array<RiskView & { created_at: string }> }>(`/cases/${encodeURIComponent(id)}/risk/history`, { signal });
+export const fetchCaseGuidance = (id: string, signal?: AbortSignal) =>
+  liveRequest<GuidanceView>(`/cases/${encodeURIComponent(id)}/risk/guidance`, { signal });
+export const saveCaseSignals = (id: string, body: Record<string, unknown>) =>
+  liveRequest<{ case_id: string; status: string }>(`/cases/${encodeURIComponent(id)}/risk/signals`, jsonInit('PUT', body));
+
+export const fetchCaseCredit = (id: string, signal?: AbortSignal) =>
+  liveRequest<CreditView>(`/cases/${encodeURIComponent(id)}/credit`, { signal });
+export const importCaseCredit = (id: string, body: unknown) =>
+  liveRequest<{ case_id: string; status: string }>(`/cases/${encodeURIComponent(id)}/credit/import`, jsonInit('PUT', body));
+
+export const fetchCaseContact = (id: string, signal?: AbortSignal) =>
+  liveRequest<ContactView>(`/cases/${encodeURIComponent(id)}/contact`, { signal });
+export const saveCaseContact = (id: string, body: { name: string; phone: string; address: string }) =>
+  liveRequest<{ status: string }>(`/cases/${encodeURIComponent(id)}/contact`, jsonInit('PUT', body));
+
+export const fetchCasePreferences = (id: string, signal?: AbortSignal) =>
+  liveRequest<PreferencesView>(`/cases/${encodeURIComponent(id)}/preferences`, { signal });
+export const saveCasePreferences = (
+  id: string,
+  body: {
+    language: string;
+    window_start: string | null;
+    window_end: string | null;
+    preferred_place: string | null;
+    blocked_channels: string[];
+  },
+) => liveRequest<{ status: string }>(`/cases/${encodeURIComponent(id)}/preferences`, jsonInit('PUT', body));
+
+export const fetchCaseConsents = (id: string, signal?: AbortSignal) =>
+  liveRequest<ConsentsView>(`/cases/${encodeURIComponent(id)}/consents`, { signal });
+export const recordCaseConsent = (
+  id: string,
+  body: { purpose: string; granted: boolean; expires_at?: string | null },
+) => liveRequest<{ id: string; status: string }>(`/cases/${encodeURIComponent(id)}/consents`, jsonInit('POST', body));
+
+export const fetchStaffAgents = (signal?: AbortSignal) =>
+  liveRequest<{ items: StaffAgent[] }>('/staff/agents', { signal });
+export const assignCaseAgent = (id: string, agent_id: string) =>
+  liveRequest<{ case_id: string; assigned_agent_id: string }>(`/cases/${encodeURIComponent(id)}/assign`, jsonInit('POST', { agent_id }));
+
+export const fetchProvisionEstimate = (signal?: AbortSignal) =>
+  liveRequest<ProvisionEstimateView>('/portfolio/provision-estimate', { signal });
+export const saveIracFinancialInput = (id: string, body: Record<string, unknown>) =>
+  liveRequest<{ case_id: string; as_of_date: string; status: string }>(`/cases/${encodeURIComponent(id)}/irac-financial-input`, jsonInit('PUT', body));
+export const runDayEndJob = () =>
+  liveRequest<{ cases_checked: number; as_of_date: string; already_completed: boolean }>('/jobs/day-end/run', { method: 'POST' });
