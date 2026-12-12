@@ -328,6 +328,56 @@ export type CaseAllocationRecord = {
   created_at: string;
   event_sequence: number;
 };
+
+export type CommunicationLogItem = {
+  id: string;
+  case_id: string;
+  channel: 'sms' | 'whatsapp' | 'email' | 'call' | 'visit';
+  template_stage: string;
+  language: string;
+  status: string;
+  block_reason: string | null;
+  message_preview: string;
+  attempted_at_ist: string;
+  actor_id: string;
+  event_sequence: number;
+};
+
+export type CommunicationBudget = {
+  used_today: number;
+  daily_cap: number;
+  used_month: number;
+  monthly_cap: number;
+};
+
+export type BorrowerSessionView = {
+  valid: boolean;
+  otp_verified: boolean;
+  lender_name: string;
+  masked_account: string;
+  language: string;
+  product_type?: string;
+  status?: string;
+  current_class?: string | null;
+  overdue_days?: number;
+  amount_split?: {
+    principal_paise: number;
+    interest_paise: number;
+    penal_paise: number;
+    total_paise: number;
+  };
+  cure_ladder?: CureLadderView | null;
+  actions?: Array<{
+    id: string;
+    action_type: string;
+    amount_paise: number | null;
+    target_date: string | null;
+    reason_or_note: string | null;
+    status: string;
+    created_at: string;
+  }>;
+};
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -473,3 +523,44 @@ export const reassignCaseAgent = (
   );
 export const fetchCaseAllocations = (caseId: string, signal?: AbortSignal) =>
   liveRequest<{ items: CaseAllocationRecord[] }>(`/cases/${encodeURIComponent(caseId)}/allocations`, { signal });
+
+export const fetchCommunications = (limit = 100, signal?: AbortSignal) =>
+  liveRequest<{ items: CommunicationLogItem[]; counts: Record<string, number> }>(`/communications?limit=${limit}`, { signal });
+export const fetchCaseCommunications = (caseId: string, signal?: AbortSignal) =>
+  liveRequest<{ items: CommunicationLogItem[]; budget: CommunicationBudget }>(`/cases/${encodeURIComponent(caseId)}/communications`, { signal });
+export const sendCaseNudge = (
+  caseId: string,
+  body: { channel: 'sms' | 'whatsapp' | 'email'; template_stage?: string; language?: string; simulated_ist_time?: string },
+) =>
+  liveRequest<{ allowed: boolean; status: string; log: CommunicationLogItem; borrower_link_path?: string; budget?: CommunicationBudget }>(
+    `/cases/${encodeURIComponent(caseId)}/nudges/send`,
+    jsonInit('POST', body),
+  );
+export const trackCommunication = (logId: string, status: 'delivered' | 'opened' | 'clicked' | 'paid') =>
+  liveRequest<CommunicationLogItem>(`/communications/${encodeURIComponent(logId)}/track`, jsonInit('POST', { status }));
+
+export const fetchBorrowerSession = (token: string, borrowerSession?: string, signal?: AbortSignal) =>
+  liveRequest<BorrowerSessionView>(`/borrower/session/${encodeURIComponent(token)}`, {
+    signal,
+    headers: borrowerSession ? { 'X-Borrower-Session': borrowerSession } : undefined,
+  });
+export const requestBorrowerOtp = (token: string) =>
+  liveRequest<{ sent: boolean; expires_in_seconds: number; demo_otp: string }>(`/borrower/session/${encodeURIComponent(token)}/request-otp`, {
+    method: 'POST',
+  });
+export const verifyBorrowerOtp = (token: string, otp: string) =>
+  liveRequest<{ verified: boolean; borrower_session: string }>(`/borrower/session/${encodeURIComponent(token)}/verify-otp`, jsonInit('POST', { otp }));
+export const submitBorrowerAction = (
+  token: string,
+  borrowerSession: string,
+  body: { action_type: 'promise' | 'callback' | 'dispute' | 'payment_intent'; amount_paise?: number; target_date?: string; reason_or_note?: string },
+) =>
+  liveRequest<{ id: string; action_type: string; status: string; case_status: string }>(
+    `/borrower/session/${encodeURIComponent(token)}/action`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Borrower-Session': borrowerSession },
+      body: JSON.stringify(body),
+    },
+  );
+

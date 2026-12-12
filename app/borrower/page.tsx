@@ -27,12 +27,19 @@ import { LogoMark } from "@/components/landing/logo";
 import { CardHeader, MoneySplit, cn } from "@/components/ui";
 import { cases } from "@/lib/fixtures";
 import { dateShort, inr, maskAccount, maskName } from "@/lib/format";
+import { LIVE_MODE } from "@/lib/live-api";
+import { LiveBorrowerPortal } from "@/components/live-borrower";
 import type { CaseRecord } from "@/lib/types";
 
 type Step = "welcome" | "otp" | "dashboard";
 type ActionTab = "pay" | "promise" | "callback" | "dispute" | "hardship";
 
 export default function BorrowerPage() {
+  if (LIVE_MODE) return <LiveBorrowerPortal />;
+  return <PrototypeBorrowerPage />;
+}
+
+function PrototypeBorrowerPage() {
   const { lang, toast } = useApp();
   const router = useRouter();
   const [me, setMe] = useState<Account | null>(null);

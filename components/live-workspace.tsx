@@ -22,6 +22,7 @@ import {
   RiskAndDecisionsPanel,
 } from '@/components/live-case-panels';
 import { LiveAllocation } from '@/components/live-allocation';
+import { CaseCommunicationsPanel, LiveCommunications } from '@/components/live-communications';
 import {
   ApiError,
   assignCaseAgent,
@@ -522,7 +523,7 @@ function Timeline({ events }: { events: AuditEvent[] }) {
   );
 }
 
-type DetailTab = 'overview' | 'risk' | 'credit' | 'privacy' | 'irac' | 'timeline';
+type DetailTab = 'overview' | 'risk' | 'credit' | 'privacy' | 'nudges' | 'irac' | 'timeline';
 
 function LiveDetail({ id, staff }: { id: string; staff: LiveStaff }) {
   const [tab, setTab] = useState<DetailTab>('overview');
@@ -601,6 +602,7 @@ function LiveDetail({ id, staff }: { id: string; staff: LiveStaff }) {
     { id: 'risk', label: 'Risk & What-If' },
     { id: 'credit', label: 'Credit & Statements' },
     { id: 'privacy', label: 'Contact & Consents' },
+    { id: 'nudges', label: 'Nudges & Budget' },
     { id: 'irac', label: 'IRAC & Provisions' },
     { id: 'timeline', label: 'Audit Timeline' },
   ];
@@ -797,6 +799,8 @@ function LiveDetail({ id, staff }: { id: string; staff: LiveStaff }) {
             />
           )}
 
+          {tab === 'nudges' && <CaseCommunicationsPanel caseId={c.id} staff={staff} />}
+
           {tab === 'irac' && (
             <IracFinancialPanel caseRecord={c} staff={staff} history={data.history} onRefresh={reload} />
           )}
@@ -992,7 +996,7 @@ function LiveAudit({ staff }: { staff: LiveStaff }) {
   );
 }
 
-export const LIVE_ROUTES = ['/dashboard', '/agent', '/cases', '/intake', '/allocation', '/irac', '/audit'];
+export const LIVE_ROUTES = ['/dashboard', '/agent', '/cases', '/intake', '/allocation', '/communications', '/irac', '/audit'];
 
 export function LiveWorkspace({ pathname, staff }: { pathname: string; staff: LiveStaff }) {
   if (pathname.startsWith('/cases/')) {
@@ -1000,6 +1004,7 @@ export function LiveWorkspace({ pathname, staff }: { pathname: string; staff: Li
   }
   if (pathname === '/intake') return <LiveIntake />;
   if (pathname === '/allocation') return <LiveAllocation staff={staff} />;
+  if (pathname === '/communications') return <LiveCommunications staff={staff} />;
   if (pathname === '/audit') return <LiveAudit staff={staff} />;
   if (pathname === '/irac') {
     return (

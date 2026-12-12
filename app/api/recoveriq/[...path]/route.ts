@@ -3,18 +3,28 @@ import { NextRequest, NextResponse } from 'next/server';
 export const runtime = 'nodejs';
 const COOKIE = 'rq_staff_session';
 const id = /^[A-Za-z0-9_-]{1,64}$/;
+const borrowerTokenRe = /^[A-Za-z0-9_-]{16,128}$/;
+
 const isCaseBase = (p: string[]) => p[0] === 'cases' && id.test(p[1] ?? '');
 
+const isBorrowerRoute = (method: string, p: string[]) => {
+  if (p[0] !== 'borrower' || p[1] !== 'session' || !borrowerTokenRe.test(p[2] ?? '')) return false;
+  if (method === 'GET') return p.length === 3;
+  if (method === 'POST') return p.length === 4 && ['request-otp', 'verify-otp', 'action'].includes(p[3]);
+  return false;
+};
+
 const isAllowed = (method: string, p: string[]) => {
+  if (isBorrowerRoute(method, p)) return true;
   const s = p.join('/');
   if (method === 'GET') {
-    if (['auth/me', 'cases', 'audit', 'audit/verify-chain', 'staff/agents', 'portfolio/provision-estimate', 'risk/queue', 'allocation/overview'].includes(s)) {
+    if (['auth/me', 'cases', 'audit', 'audit/verify-chain', 'staff/agents', 'portfolio/provision-estimate', 'risk/queue', 'allocation/overview', 'communications'].includes(s)) {
       return true;
     }
     if (isCaseBase(p)) {
       if (p.length === 2) return true;
       if (p.length === 3) {
-        return ['story', 'timeline', 'irac-history', 'replay', 'contact', 'preferences', 'consents', 'credit', 'risk', 'allocations'].includes(p[2]);
+        return ['story', 'timeline', 'irac-history', 'replay', 'contact', 'preferences', 'consents', 'credit', 'risk', 'allocations', 'communications'].includes(p[2]);
       }
       if (p.length === 4 && p[2] === 'risk') {
         return ['history', 'overrides', 'guidance'].includes(p[3]);
@@ -26,9 +36,11 @@ const isAllowed = (method: string, p: string[]) => {
     if (['auth/login', 'auth/logout', 'intake/upload/csv', 'jobs/day-end/run', 'allocation/run', 'allocation/rebalance'].includes(s)) {
       return true;
     }
+    if (p.length === 3 && p[0] === 'communications' && id.test(p[1] ?? '') && p[2] === 'track') return true;
     if (isCaseBase(p)) {
       if (p.length === 3) return ['assign', 'reassign', 'consents'].includes(p[2]);
       if (p.length === 4 && p[2] === 'risk') return ['assess', 'what-if', 'override'].includes(p[3]);
+      if (p.length === 4 && p[2] === 'nudges' && p[3] === 'send') return true;
     }
     return false;
   }
@@ -47,7 +59,11 @@ const bodyPolicy = (method: string, p: string[]): { type: string; max: number } 
   const s = p.join('/');
   if (method === 'GET') return null;
   if (method === 'POST') {
-    if (['auth/logout', 'jobs/day-end/run', 'allocation/rebalance'].includes(s) || (p.length === 4 && p[2] === 'risk' && p[3] === 'assess')) {
+    if (
+      ['auth/logout', 'jobs/day-end/run', 'allocation/rebalance'].includes(s) ||
+      (p.length === 4 && p[2] === 'risk' && p[3] === 'assess') ||
+      (p.length === 4 && p[0] === 'borrower' && p[1] === 'session' && p[3] === 'request-otp')
+    ) {
       return null;
     }
     if (s === 'intake/upload/csv') return { type: 'text/csv', max: 1024 * 1024 };
@@ -77,10 +93,15 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
     if (!origin || origin !== req.nextUrl.origin) return json({ detail: 'Invalid request origin' }, 403);
   }
   const route = path.join('/');
+  const publicBorrower = isBorrowerRoute(method, path);
   const token = req.cookies.get(COOKIE)?.value;
-  if (route !== 'auth/login' && !token) return json({ detail: 'Authentication required' }, 401);
+  if (!publicBorrower && route !== 'auth/login' && !token) return json({ detail: 'Authentication required' }, 401);
   const headers = new Headers({ Accept: 'application/json' });
-  if (token && route !== 'auth/login') headers.set('Authorization', `Bearer ${token}`);
+  if (!publicBorrower && token && route !== 'auth/login') headers.set('Authorization', `Bearer ${token}`);
+  if (publicBorrower) {
+    const bsess = req.headers.get('x-borrower-session');
+    if (bsess) headers.set('X-Borrower-Session', bsess);
+  }
 
   let body: ArrayBuffer | undefined;
   const policy = bodyPolicy(method, path);
@@ -138,7 +159,7 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
       return out;
     }
     if (route === 'auth/logout' && (response.ok || response.status === 401)) return clear(json({ status: 'logged_out' }));
-    if (response.status === 401) return clear(json({ detail: 'Invalid or expired session' }, 401));
+    if (!publicBorrower && response.status === 401) return clear(json({ detail: 'Invalid or expired session' }, 401));
     const safeHeaders = new Headers({
       'Cache-Control': 'no-store',
       'Content-Type': response.headers.get('content-type') || 'application/json',
